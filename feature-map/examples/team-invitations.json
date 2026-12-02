@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "feature": {
+    "name": "Team invitations",
+    "slug": "team-invitations",
+    "summary": "Workspace admins invite teammates by email. Invitees follow a link, sign up or sign in, and land in the workspace with the role they were given.",
+    "request": "Let admins invite people to their workspace by email. They get a link, create an account and join the workspace.",
+    "project": "example · Next.js 15, Prisma, Postgres, Resend",
+    "phase": "review",
+    "updated": "2026-11-30",
+    "rev": 1
+  },
+  "components": [
+    { "id": "C1", "name": "MembersPage", "kind": "ui", "file": "src/app/(app)/settings/members/page.tsx", "change": "modify", "responsibility": "Lists members and pending invitations; entry point for inviting.", "inputs": ["workspaceId"], "origin": "inferred", "status": "todo" },
+    { "id": "C2", "name": "InviteDialog", "kind": "ui", "parent": "C1", "file": "src/app/(app)/settings/members/InviteDialog.tsx", "change": "new", "responsibility": "Collects one or more emails and a role, then sends invitations.", "inputs": ["workspaceId", "seatsLeft"], "outputs": ["onInvited(invitations)"], "origin": "stated", "status": "todo" },
+    { "id": "C3", "name": "PendingInvitesList", "kind": "ui", "parent": "C1", "file": "src/app/(app)/settings/members/PendingInvitesList.tsx", "change": "new", "responsibility": "Shows pending invitations with resend and revoke actions.", "inputs": ["invitations"], "outputs": ["onResend(id)", "onRevoke(id)"], "origin": "inferred", "status": "todo" },
+    { "id": "C4", "name": "AcceptInvitePage", "kind": "ui", "file": "src/app/invite/[token]/page.tsx", "change": "new", "responsibility": "Landing page for the email link: validates the token and routes to sign-up or sign-in.", "inputs": ["token"], "origin": "stated", "status": "todo" },
+    { "id": "C5", "name": "invitations API", "kind": "api", "file": "src/app/api/invitations/route.ts", "change": "new", "responsibility": "Create, list, resend and revoke invitations for a workspace.", "inputs": ["POST {emails[], role}", "PATCH {action}"], "outputs": ["Invitation[]"], "origin": "inferred", "status": "todo" },
+    { "id": "C6", "name": "InvitationService", "kind": "service", "file": "src/server/invitations.ts", "change": "new", "responsibility": "Business rules: seat checks, token generation, acceptance, expiry.", "origin": "inferred", "status": "todo" },
+    { "id": "C7", "name": "InviteEmail", "kind": "external", "file": "src/emails/InviteEmail.tsx", "change": "new", "responsibility": "Email template sent through Resend with the accept link.", "origin": "stated", "status": "todo" },
+    { "id": "C8", "name": "SignUpForm", "kind": "ui", "file": "src/app/(auth)/sign-up/SignUpForm.tsx", "change": "modify", "responsibility": "Pre-fills and locks the invited email when arriving from an invitation.", "origin": "inferred", "status": "todo" }
+  ],
+  "logic": [
+    { "id": "L1", "name": "Only admins can invite", "kind": "permission", "description": "Owners and admins can invite and revoke; members see the list read-only.", "owner": "C6", "origin": "inferred", "status": "todo" },
+    { "id": "L2", "name": "Seat limit check", "kind": "rule", "description": "Pending invitations plus members may not exceed the plan's seat count.", "owner": "C6", "origin": "inferred", "status": "todo", "relates": ["G1"] },
+    { "id": "L3", "name": "Email validation and dedupe", "kind": "validation", "description": "Trim, lowercase, reject invalid addresses, skip existing members and already-pending emails, and report each skipped one.", "owner": "C6", "origin": "inferred", "status": "todo" },
+    { "id": "L4", "name": "Accept flow", "kind": "flow", "description": "Turn a valid token into a membership.", "steps": ["Look up invitation by hashed token", "Reject if expired, revoked or already accepted", "If signed in with the invited email, add membership", "If not signed in, route to sign-up with the email locked", "Mark invitation accepted and redirect to the workspace"], "owner": "C6", "origin": "stated", "status": "todo" },
+    { "id": "L5", "name": "Resend throttle", "kind": "rule", "description": "At most one resend per invitation every 10 minutes; resending extends the expiry.", "owner": "C6", "origin": "inferred", "status": "todo" }
+  ],
+  "machines": [
+    {
+      "id": "M1", "name": "Invitation lifecycle", "owner": "D1", "initial": "pending", "origin": "inferred",
+      "states": [
+        { "id": "pending", "name": "Pending", "description": "Sent, waiting for the invitee.", "origin": "stated" },
+        { "id": "accepted", "name": "Accepted", "description": "Invitee joined the workspace.", "final": true, "origin": "stated" },
+        { "id": "expired", "name": "Expired", "description": "Not accepted within the expiry window.", "origin": "inferred" },
+        { "id": "revoked", "name": "Revoked", "description": "An admin cancelled it.", "final": true, "origin": "inferred" }
+      ],
+      "transitions": [
+        { "from": "pending", "to": "accepted", "event": "accept", "guard": "token valid", "origin": "stated" },
+        { "from": "pending", "to": "expired", "event": "timeout", "origin": "inferred" },
+        { "from": "pending", "to": "revoked", "event": "revoke", "origin": "inferred" },
+        { "from": "pending", "to": "pending", "event": "resend", "origin": "inferred" },
+        { "from": "expired", "to": "pending", "event": "resend", "origin": "inferred" }
+      ]
+    }
+  ],
+  "uiStates": [
+    { "component": "C2", "states": [
+      { "name": "loading", "description": "Send button shows a spinner; inputs locked", "origin": "inferred" },
+      { "name": "empty", "description": "", "origin": "na" },
+      { "name": "success", "description": "Toast: 3 invitations sent, 1 skipped (already a member)", "origin": "inferred" },
+      { "name": "error", "description": "Inline per-email errors; seat-limit banner", "origin": "inferred" },
+      { "name": "disabled", "description": "No seats left: explains and links to billing", "origin": "inferred" }
+    ] },
+    { "component": "C3", "states": [
+      { "name": "loading", "description": "Skeleton rows", "origin": "inferred" },
+      { "name": "empty", "description": "No pending invitations", "origin": "inferred" },
+      { "name": "success", "description": "Rows with email, role, sent date, expiry", "origin": "inferred" }
+    ] },
+    { "component": "C4", "states": [
+      { "name": "loading", "description": "Checking your invitation…", "origin": "inferred" },
+      { "name": "success", "description": "Redirect to sign-up or the workspace", "origin": "stated" },
+      { "name": "error", "description": "Expired / revoked / already used, with what to do next", "origin": "inferred" },
+      { "name": "empty", "description": "", "origin": "na" },
+      { "name": "disabled", "description": "", "origin": "na" }
+    ] }
+  ],
+  "useCases": [
+    { "id": "U1", "title": "Admin invites two teammates", "kind": "happy", "actor": "Workspace admin", "trigger": "Clicks Invite on the Members page", "steps": ["Enters two emails and picks a role", "Clicks Send", "Sees both appear under Pending"], "outcome": "Two emails sent; two pending invitations.", "touches": ["C2", "C5", "C6", "C7", "L2", "L3"], "origin": "stated", "status": "todo" },
+    { "id": "U2", "title": "New person accepts and signs up", "kind": "happy", "actor": "Invitee without an account", "trigger": "Clicks the link in the email", "steps": ["Lands on the accept page", "Is sent to sign-up with the email locked", "Creates a password", "Lands in the workspace"], "outcome": "Account created, membership added, invitation accepted.", "touches": ["C4", "C8", "L4"], "origin": "stated", "status": "todo" },
+    { "id": "U3", "title": "Existing user accepts", "kind": "alternate", "actor": "Invitee who already has an account", "trigger": "Clicks the link", "steps": ["Signs in if needed", "Joins the workspace"], "outcome": "Membership added without a new account.", "touches": ["C4", "L4"], "origin": "inferred", "status": "todo", "relates": ["G2"] },
+    { "id": "U4", "title": "Admin revokes a pending invite", "kind": "alternate", "actor": "Workspace admin", "trigger": "Clicks Revoke on a pending row", "steps": ["Confirms", "Row disappears"], "outcome": "Link stops working.", "touches": ["C3", "C5"], "origin": "inferred", "status": "todo" },
+    { "id": "U5", "title": "Invitee opens an expired link", "kind": "edge", "actor": "Invitee", "trigger": "Clicks a link after expiry", "steps": ["Sees that the invitation expired", "Is told to ask the admin to resend"], "outcome": "No membership; clear next step.", "touches": ["C4", "L4"], "origin": "inferred", "status": "todo" },
+    { "id": "U6", "title": "Signed in with a different email", "kind": "edge", "actor": "Invitee", "trigger": "Opens the link while signed in as another address", "steps": ["Is told the invitation is for another email", "Can switch account"], "outcome": "Membership is never granted to the wrong account.", "touches": ["C4", "L4"], "origin": "inferred", "status": "todo" },
+    { "id": "U7", "title": "Invite beyond seat limit", "kind": "error", "actor": "Workspace admin", "trigger": "Sends more invitations than seats left", "steps": ["Sees which emails fit", "Is offered to upgrade"], "outcome": "Nothing over the limit is sent.", "touches": ["C2", "L2"], "origin": "inferred", "status": "todo" },
+    { "id": "U8", "title": "Email delivery fails", "kind": "error", "actor": "System", "trigger": "Resend returns an error", "steps": ["Invitation stays pending with a failed flag", "Admin sees a Retry action"], "outcome": "Admin knows the email did not go out.", "touches": ["C7", "C3"], "origin": "inferred", "status": "todo" }
+  ],
+  "data": [
+    { "id": "D1", "name": "Invitation", "kind": "entity", "change": "new", "persistence": "Postgres table invitations (Prisma model)", "origin": "inferred", "relates": ["M1"], "fields": [
+      { "name": "id", "type": "cuid", "required": true },
+      { "name": "workspaceId", "type": "string", "required": true },
+      { "name": "email", "type": "string", "required": true, "notes": "lowercased" },
+      { "name": "role", "type": "Role", "required": true },
+      { "name": "tokenHash", "type": "string", "required": true, "notes": "sha256 of the token; raw token only in the email" },
+      { "name": "status", "type": "pending | accepted | expired | revoked", "required": true },
+      { "name": "invitedById", "type": "string", "required": true },
+      { "name": "expiresAt", "type": "DateTime", "required": true },
+      { "name": "lastSentAt", "type": "DateTime", "required": true },
+      { "name": "acceptedAt", "type": "DateTime", "required": false }
+    ] },
+    { "id": "D2", "name": "Membership", "kind": "entity", "change": "existing", "persistence": "Postgres table memberships", "origin": "inferred", "fields": [] }
+  ],
+  "concerns": [
+    { "id": "X1", "area": "security", "description": "Tokens are 32 random bytes, stored only as a hash, single use.", "origin": "inferred", "status": "todo", "relates": ["D1"] },
+    { "id": "X2", "area": "security", "description": "Rate-limit invitation creation per workspace to stop the feature being used to send spam.", "origin": "inferred", "status": "todo", "relates": ["C5"] },
+    { "id": "X3", "area": "accessibility", "description": "Invite dialog: focus trap, labelled email chips, errors announced to screen readers.", "origin": "inferred", "status": "todo", "relates": ["C2"] },
+    { "id": "X4", "area": "observability", "description": "Log invitation sent/accepted/failed events with workspace id, never the token.", "origin": "inferred", "status": "todo" },
+    { "id": "X5", "area": "testing", "description": "E2E test for U1 + U2 with a mocked mail provider; unit tests for L2-L5.", "origin": "inferred", "status": "todo" },
+    { "id": "X6", "area": "migration", "description": "Add the invitations table; no backfill needed.", "origin": "inferred", "status": "todo", "relates": ["D1"] }
+  ],
+  "gaps": [
+    { "id": "G1", "area": "logic", "severity": "blocker", "question": "Do pending invitations count against the seat limit?", "why": "Decides whether admins can over-invite and whether billing changes on send or on accept.", "suggestion": "Yes: pending invitations reserve a seat until they expire or are revoked.", "options": ["Yes, pending reserves a seat", "No, only accepted members count"], "relates": ["L2", "U7"], "resolution": null },
+    { "id": "G2", "area": "useCases", "severity": "major", "question": "What happens when the invitee already has an account?", "why": "Changes the accept flow and the email copy; the wrong choice creates duplicate users.", "suggestion": "Skip sign-up: sign in and join.", "options": ["Sign in and join", "Always create a new account"], "relates": ["U3", "L4"], "resolution": null },
+    { "id": "G3", "area": "data", "severity": "major", "question": "Which roles can an admin assign when inviting?", "why": "Affects the dialog, the API contract and whether admins can create other admins.", "suggestion": "Member or Admin; only owners can invite admins.", "options": ["Member only", "Member or Admin", "Any role"], "relates": ["C2", "L1"], "resolution": null },
+    { "id": "G4", "area": "logic", "severity": "minor", "question": "How long is an invitation valid?", "why": "Security vs convenience.", "suggestion": "7 days, extended on resend.", "options": ["48 hours", "7 days", "30 days"], "relates": ["M1"], "resolution": null },
+    { "id": "G5", "area": "concerns", "severity": "minor", "question": "Should the inviting admin be notified when someone accepts?", "why": "Small, but it's a new email or in-app notification to build.", "suggestion": "No for now; show it in the members list.", "options": ["No", "Email", "In-app notification"], "relates": [], "resolution": null }
+  ],
+  "buildPlan": [
+    { "id": "B1", "title": "Invitation model and migration", "items": ["D1", "X6", "X1"], "status": "todo" },
+    { "id": "B2", "title": "InvitationService with rules and unit tests", "items": ["C6", "L1", "L2", "L3", "L5"], "status": "todo" },
+    { "id": "B3", "title": "Invitations API", "items": ["C5", "X2"], "status": "todo" },
+    { "id": "B4", "title": "Invite dialog, pending list and email", "items": ["C1", "C2", "C3", "C7", "X3"], "status": "todo" },
+    { "id": "B5", "title": "Accept page and sign-up changes", "items": ["C4", "C8", "L4"], "status": "todo" },
+    { "id": "B6", "title": "E2E tests and logging", "items": ["X4", "X5"], "status": "todo" }
+  ],
+  "changelog": []
+}

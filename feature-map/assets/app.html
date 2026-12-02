@@ -1,0 +1,1077 @@
+<title>__TITLE__</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky command bar on top; workspace = map/details on the left, inspector on the right (bottom sheet on narrow screens).
+   Origin is encoded in form everywhere: stated = solid, inferred = dashed, decided = double, open gap = hatched. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --sunk: #e9edf2; --ink: #141c27; --muted: #5a6677; --line: #d3dae4;
+  --accent: #2443c9; --stated: #17775a; --inferred: #a35f00; --decided: #5a43c4; --gap: #c3342b;
+  --font-ui: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --radius: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e131a; --surface: #151c26; --sunk: #1c2531; --ink: #e4e9f0; --muted: #94a1b3; --line: #2b3646;
+    --accent: #8099ff; --stated: #4cc394; --inferred: #f0a83c; --decided: #a896ff; --gap: #ff7b70; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e131a; --surface: #151c26; --sunk: #1c2531; --ink: #e4e9f0; --muted: #94a1b3; --line: #2b3646;
+  --accent: #8099ff; --stated: #4cc394; --inferred: #f0a83c; --decided: #a896ff; --gap: #ff7b70; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 14.5px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
+h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.2; }
+button, input, select, textarea { font: inherit; color: inherit; }
+code, .mono { font-family: var(--font-mono); font-size: 0.85em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gut { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* ---------- command bar ---------- */
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.bar-in { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-block: 10px; }
+.bar h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.bar .phase { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.metrics { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+.metric { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.metric b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.metric.m-stated b { color: var(--stated); } .metric.m-decided b { color: var(--decided); }
+.metric.m-inferred b { color: var(--inferred); } .metric.m-gap b { color: var(--gap); }
+.bar .right { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.save { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.save.err { color: var(--gap); }
+.tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.tabs a { padding: 4px 12px; text-decoration: none; color: var(--muted); font-weight: 500; }
+.tabs a.on { background: var(--ink); color: var(--surface); }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 7px; padding: 4px 11px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn:disabled { opacity: .45; cursor: default; color: inherit; border-color: var(--line); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.btn.primary:hover { color: var(--surface); filter: brightness(1.08); }
+.btn.danger { color: var(--gap); }
+.btn.danger:hover { border-color: var(--gap); }
+.btn.sm { padding: 2px 8px; font-size: 12.5px; }
+
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-block: 0 10px; font-size: 13px; color: var(--muted); }
+.chip { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 2px 10px; cursor: pointer; font-size: 12.5px; }
+.chip.on { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+
+/* ---------- workspace ---------- */
+.work { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 0; align-items: start; }
+.stage { min-width: 0; padding-block: 18px 80px; }
+.inspector { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--barh, 100px)); height: calc(100vh - var(--barh, 100px) - env(safe-area-inset-top, 0px)); overflow-y: auto; background: var(--surface); border-left: 1px solid var(--line); padding: 16px 18px 40px; }
+.insp-close { display: none; }
+
+/* ---------- origin marks ---------- */
+.om { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; white-space: nowrap; }
+.om::before { content: ""; width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.om.stated { color: var(--stated); } .om.stated::before { background: var(--stated); }
+.om.inferred { color: var(--inferred); } .om.inferred::before { border: 2px dashed var(--inferred); width: 8px; height: 8px; }
+.om.decided { color: var(--decided); } .om.decided::before { border: 3px double var(--decided); width: 6px; height: 6px; border-radius: 2px; transform: rotate(45deg); }
+.om.gap { color: var(--gap); } .om.gap::before { background: repeating-linear-gradient(45deg, var(--gap) 0 2px, transparent 2px 4px); border: 1px solid var(--gap); }
+.om.na { color: var(--muted); } .om.na::before { border: 1px solid var(--muted); }
+
+/* ---------- mind map ---------- */
+.mm-wrap { overflow-x: auto; padding-bottom: 12px; }
+.mm { display: inline-flex; align-items: center; min-width: max-content; padding: 4px 2px; }
+.mm-branch { display: flex; align-items: center; position: relative; }
+.mm-kids { display: flex; flex-direction: column; gap: 6px; position: relative; margin-left: 26px; }
+.mm-kids::before { content: ""; position: absolute; left: -26px; top: 50%; width: 13px; border-top: 1.5px solid var(--line); }
+.mm-kids > .mm-branch { padding-left: 13px; }
+.mm-kids > .mm-branch::before { content: ""; position: absolute; left: 0; top: 50%; width: 13px; border-top: 1.5px solid var(--line); }
+.mm-kids > .mm-branch::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1.5px solid var(--line); }
+.mm-kids > .mm-branch:first-child::after { top: 50%; }
+.mm-kids > .mm-branch:last-child::after { bottom: 50%; }
+.mm-kids > .mm-branch:only-child::after { display: none; }
+.node { display: inline-flex; align-items: center; gap: 8px; max-width: 300px; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; text-align: left; transition: opacity .15s, box-shadow .15s; }
+.node:hover { border-color: var(--accent); }
+.node .nid { font-family: var(--font-mono); font-size: 11px; color: var(--muted); flex: none; }
+.node .nl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.node .cnt { font-family: var(--font-mono); font-size: 11px; color: var(--muted); background: var(--sunk); border-radius: 999px; padding: 0 6px; flex: none; }
+.node .tog { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 4px; color: var(--muted); font-size: 12px; margin-right: -4px; }
+.node .tog:hover { background: var(--sunk); color: var(--ink); }
+.node .sdot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.sdot.doing { background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.sdot.done, .sdot.verified { background: var(--accent); }
+.node.n-stated { border-color: color-mix(in srgb, var(--stated) 65%, var(--line)); }
+.node.n-inferred { border-style: dashed; border-color: color-mix(in srgb, var(--inferred) 70%, var(--line)); }
+.node.n-decided { border: 3px double color-mix(in srgb, var(--decided) 70%, var(--line)); padding: 5px 9px; }
+.node.n-gap { border-color: var(--gap); background: linear-gradient(var(--surface), var(--surface)) padding-box, repeating-linear-gradient(45deg, var(--gap) 0 2px, transparent 2px 5px) border-box; border: 2px solid transparent; }
+.node.n-resolved { border-color: color-mix(in srgb, var(--decided) 60%, var(--line)); }
+.node.root { font-size: 17px; font-weight: 700; padding: 12px 16px; border: 2px solid var(--ink); max-width: 260px; }
+.node.root .nl { white-space: normal; }
+.node.area { font-weight: 650; background: var(--sunk); border-color: transparent; }
+.node.sub { font-size: 13px; padding: 3px 9px; }
+.node.sel { box-shadow: 0 0 0 3px var(--accent); border-color: var(--accent); }
+.node.rel { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+.dim .node:not(.sel):not(.rel):not(.root):not(.area), .dim .card:not(.sel):not(.rel) { opacity: .3; }
+.filtered .node.nomatch, .filtered .card.nomatch { opacity: .22; }
+.sev-b { font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--gap); flex: none; }
+
+/* ---------- details ---------- */
+.details { display: grid; gap: 40px; }
+section { display: grid; gap: 14px; scroll-margin-top: 120px; min-width: 0; }
+.sh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.sh h2 { font-size: 20px; font-weight: 650; }
+.sh .sub { color: var(--muted); font-size: 13.5px; }
+.sh .btn { margin-left: auto; }
+.request { margin: 0; max-width: 80ch; padding: 12px 16px; background: var(--sunk); border-radius: var(--radius); color: var(--muted); }
+.request .lbl { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+.request q { color: var(--ink); }
+.summary { margin: 0; max-width: 70ch; font-size: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; display: grid; gap: 7px; min-width: 0; cursor: pointer; transition: opacity .15s, box-shadow .15s; }
+.card:hover { border-color: var(--accent); }
+.card.o-inferred { border-style: dashed; border-color: color-mix(in srgb, var(--inferred) 55%, var(--line)); }
+.card.o-decided { border: 3px double color-mix(in srgb, var(--decided) 55%, var(--line)); }
+.card.o-gap { border: 2px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, repeating-linear-gradient(45deg, color-mix(in srgb, var(--gap) 55%, transparent) 0 2px, transparent 2px 6px) border-box; }
+.card.sel { box-shadow: 0 0 0 3px var(--accent); }
+.card.rel { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+.card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.card h3 { font-size: 15px; font-weight: 600; }
+.id { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
+.desc { margin: 0; max-width: 72ch; }
+.small { font-size: 12.5px; color: var(--muted); }
+.spacer { flex: 1; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 10px; }
+.tree { display: grid; gap: 8px; }
+.tree-kids { display: grid; gap: 8px; margin-left: 18px; padding-left: 14px; border-left: 1px solid var(--line); }
+.pill { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--sunk); color: var(--muted); white-space: nowrap; font-weight: 500; }
+.pill.kind { font-family: var(--font-mono); font-size: 10.5px; }
+.pill.new { background: color-mix(in srgb, var(--stated) 14%, transparent); color: var(--stated); }
+.pill.modify { background: color-mix(in srgb, var(--inferred) 16%, transparent); color: var(--inferred); }
+.st { font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.st.doing { border-color: var(--accent); color: var(--accent); }
+.st.done { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.st.verified { background: var(--stated); border-color: var(--stated); color: var(--surface); }
+.sev { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 1px 7px; border-radius: 4px; }
+.sev.blocker { background: var(--gap); color: var(--surface); }
+.sev.major { background: color-mix(in srgb, var(--gap) 16%, transparent); color: var(--gap); }
+.sev.minor { background: var(--sunk); color: var(--muted); }
+.file { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); word-break: break-all; }
+ol.steps { margin: 0; padding-left: 20px; display: grid; gap: 2px; max-width: 72ch; }
+.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; font-size: 13px; margin: 0; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; }
+.refs { display: flex; flex-wrap: wrap; gap: 5px; }
+.ref { border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 1px 7px; font-size: 12px; cursor: pointer; display: inline-flex; gap: 5px; align-items: baseline; max-width: 100%; }
+.ref:hover { border-color: var(--accent); color: var(--accent); }
+.ref .id { font-size: 10.5px; }
+.sugg { font-size: 13.5px; padding: 7px 10px; background: var(--sunk); border-radius: 6px; }
+.res { font-size: 13.5px; color: var(--decided); }
+.cov { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+.big { font-size: 56px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: var(--stated); font-variant-numeric: tabular-nums; }
+.bars { display: grid; gap: 10px; align-content: start; }
+.bar-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) 80px; align-items: center; gap: 12px; font-size: 13.5px; }
+.hbar { display: flex; height: 13px; border-radius: 3px; overflow: hidden; background: var(--sunk); }
+.hbar span { display: block; height: 100%; }
+.b-stated { background: var(--stated); } .b-decided { background: var(--decided); }
+.b-inferred { background: repeating-linear-gradient(90deg, var(--inferred) 0 5px, color-mix(in srgb, var(--inferred) 50%, transparent) 5px 7px); }
+.b-gap { background: repeating-linear-gradient(45deg, var(--gap) 0 2px, transparent 2px 5px); box-shadow: inset 0 0 0 1px var(--gap); }
+.b-done { background: var(--accent); }
+.bar-row .c { text-align: right; font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+th, td { padding: 7px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.cell { min-width: 130px; }
+td.na { color: var(--muted); }
+td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--gap) 10%, transparent) 0 4px, transparent 4px 9px); color: var(--gap); font-weight: 500; }
+.group-h { font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.machine { cursor: default; }
+.diagram { overflow-x: auto; }
+.diagram svg { display: block; font-family: var(--font-ui); }
+.diagram .node-s rect { fill: var(--surface); stroke-width: 1.6; }
+.diagram .node-s text { fill: var(--ink); font-size: 13px; font-weight: 600; }
+.diagram .n-stated rect { stroke: var(--stated); }
+.diagram .n-inferred rect { stroke: var(--inferred); stroke-dasharray: 5 3; }
+.diagram .n-decided rect { stroke: var(--decided); stroke-width: 3; }
+.diagram .final rect.outer { fill: none; }
+.diagram .edge { fill: none; stroke-width: 1.5; }
+.diagram .e-stated { stroke: var(--stated); } .diagram .e-inferred { stroke: var(--inferred); stroke-dasharray: 5 3; } .diagram .e-decided { stroke: var(--decided); }
+.diagram .ah-stated { fill: var(--stated); } .diagram .ah-inferred { fill: var(--inferred); } .diagram .ah-decided { fill: var(--decided); }
+.diagram .lbl rect { fill: var(--bg); }
+.diagram .lbl text { fill: var(--muted); font-size: 11px; font-family: var(--font-mono); }
+.diagram .start { fill: var(--ink); }
+.empty-note { color: var(--muted); font-size: 13.5px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: var(--radius); }
+.plan-num { font-family: var(--font-mono); font-size: 12px; width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; border: 1px solid var(--line); color: var(--muted); }
+
+/* ---------- inspector ---------- */
+.insp { display: grid; gap: 14px; }
+.insp-head { display: grid; gap: 6px; }
+.insp-head h2 { font-size: 18px; font-weight: 650; }
+.insp-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.field { display: grid; gap: 4px; }
+.field label { font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.field .hint { font-size: 11.5px; color: var(--muted); }
+.field input, .field select, .field textarea { width: 100%; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 6px 8px; }
+.field textarea { resize: vertical; min-height: 64px; line-height: 1.45; }
+.field textarea.mono { font-family: var(--font-mono); font-size: 12px; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.readonly .field input, .readonly .field select, .readonly .field textarea { pointer-events: none; opacity: .75; }
+.readonly .edit-only { display: none !important; }
+.divider { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+.ask { display: grid; gap: 8px; padding: 12px; border-radius: var(--radius); background: var(--sunk); }
+.ask h3 { font-size: 14px; font-weight: 650; }
+.ask textarea { width: 100%; min-height: 60px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 6px 8px; resize: vertical; }
+.ask .quick { display: flex; flex-wrap: wrap; gap: 5px; }
+.ask .quick .chip { background: var(--surface); }
+.turn { display: grid; gap: 6px; font-size: 13.5px; }
+.turn .q { font-weight: 600; }
+.turn .a { white-space: pre-wrap; }
+.turn .a.thinking { color: var(--muted); font-style: italic; }
+.prop { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font-size: 13px; }
+.prop .op { font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; font-weight: 600; }
+.prop .op.add { color: var(--stated); } .prop .op.update { color: var(--accent); } .prop .op.remove { color: var(--gap); }
+.prop .why { color: var(--muted); font-size: 12.5px; }
+.props { display: grid; gap: 6px; }
+.optbtns { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 40; background: var(--ink); color: var(--surface); border-radius: 8px; padding: 8px 10px 8px 14px; display: flex; gap: 12px; align-items: center; font-size: 13.5px; max-width: calc(100% - 32px); box-shadow: 0 8px 28px rgba(0,0,0,.25); }
+.toast button { background: transparent; border: 1px solid color-mix(in srgb, var(--surface) 40%, transparent); color: var(--surface); border-radius: 6px; padding: 2px 10px; cursor: pointer; }
+
+@media (max-width: 1000px) {
+  .work { grid-template-columns: minmax(0, 1fr); }
+  .inspector { position: fixed; left: 0; right: 0; bottom: 0; top: auto; height: auto; max-height: 72vh; z-index: 25; border-left: 0; border-top: 1px solid var(--line); box-shadow: 0 -10px 30px rgba(0,0,0,.18); border-radius: 14px 14px 0 0; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px)); }
+  .insp-close { display: inline-block; }
+  .cov { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .bar-row { grid-template-columns: 84px minmax(0, 1fr); }
+  .bar-row .c { grid-column: 2; text-align: left; }
+  .row2 { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .node, .card { transition: none; } }
+</style>
+
+<header class="bar" id="bar">
+  <div class="gut bar-in">
+    <div>
+      <div class="phase" id="phase"></div>
+      <h1 id="title"></h1>
+    </div>
+    <div class="metrics" id="metrics"></div>
+    <div class="right">
+      <span class="save" id="save" aria-live="polite"></span>
+      <button class="btn edit-only" id="undo" type="button" disabled>Undo</button>
+      <nav class="tabs" aria-label="View"><a href="#map" id="tab-map">Map</a><a href="#details" id="tab-details">Details</a></nav>
+    </div>
+  </div>
+  <div class="gut filters" id="filters"></div>
+</header>
+<div class="work" id="work">
+  <div class="stage gut" id="stage"></div>
+  <aside class="inspector" id="inspector" aria-label="Inspector"></aside>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script type="application/json" id="feature-map-data">__FEATURE_MAP_JSON__</script>
+<script>
+(function () {
+  "use strict";
+  /* ================= data ================= */
+  var SEED;
+  try { SEED = JSON.parse(document.getElementById("feature-map-data").textContent); }
+  catch (e) { document.getElementById("stage").textContent = "The feature map data could not be read: " + e.message; return; }
+
+  var LISTS = ["components", "logic", "machines", "uiStates", "useCases", "data", "concerns", "gaps", "buildPlan", "changelog"];
+  function normalize(m) {
+    m = m && typeof m === "object" ? m : {};
+    m.feature = m.feature || {};
+    if (typeof m.feature.rev !== "number") m.feature.rev = 0;
+    LISTS.forEach(function (k) { if (!Array.isArray(m[k])) m[k] = []; });
+    return m;
+  }
+  var clone = function (x) { return JSON.parse(JSON.stringify(x)); };
+  var M = normalize(clone(SEED));
+
+  var AREAS = [
+    { key: "components", label: "Components", prefix: "C", list: "components" },
+    { key: "logic", label: "Logic", prefix: "L", list: "logic" },
+    { key: "states", label: "States", prefix: "M", list: "machines" },
+    { key: "useCases", label: "Use cases", prefix: "U", list: "useCases" },
+    { key: "data", label: "Data", prefix: "D", list: "data" },
+    { key: "concerns", label: "Cross-cutting", prefix: "X", list: "concerns" },
+    { key: "gaps", label: "Open questions", prefix: "G", list: "gaps" },
+    { key: "build", label: "Build plan", prefix: "B", list: "buildPlan" }
+  ];
+  var AREA_BY_LIST = {}; AREAS.forEach(function (a) { AREA_BY_LIST[a.list] = a; });
+  var COV_AREAS = [["components", "Components"], ["logic", "Logic"], ["states", "States"], ["useCases", "Use cases"], ["data", "Data"], ["concerns", "Cross-cutting"]];
+  var ORIGIN_LABEL = { stated: "Stated", inferred: "Inferred", decided: "Decided", gap: "Open gap", na: "n/a" };
+  var KINDS = {
+    components: ["ui", "hook", "service", "api", "store", "db", "job", "external", "config"],
+    logic: ["rule", "validation", "calculation", "flow", "permission"],
+    useCases: ["happy", "alternate", "edge", "error"],
+    data: ["entity", "dto", "event", "config"],
+    concerns: ["errors", "security", "permissions", "performance", "accessibility", "i18n", "observability", "analytics", "migration", "testing", "compatibility"]
+  };
+  var STATUSES = ["todo", "doing", "done"], UC_STATUSES = ["todo", "doing", "done", "verified"];
+
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var arr = function (x) { return Array.isArray(x) ? x : (x == null || x === "" ? [] : [x]); };
+  var originOf = function (it) { return it && ORIGIN_LABEL[it.origin] && it.origin !== "na" ? it.origin : "inferred"; };
+  var labelOf = function (it) { return it ? (it.name || it.title || it.question || it.description || it.id) : ""; };
+  var today = function () { return new Date().toISOString().slice(0, 10); };
+
+  function find(id) {
+    for (var i = 0; i < AREAS.length; i++) {
+      var list = M[AREAS[i].list];
+      for (var j = 0; j < list.length; j++) if (list[j] && list[j].id === id) return { item: list[j], list: AREAS[i].list, area: AREAS[i], index: j };
+    }
+    return null;
+  }
+  function nextId(prefix) {
+    var max = 0;
+    AREAS.forEach(function (a) { M[a.list].forEach(function (it) { var mm = new RegExp("^" + prefix + "(\\d+)$").exec(it.id || ""); if (mm) max = Math.max(max, +mm[1]); }); });
+    return prefix + (max + 1);
+  }
+  function relations(id) {
+    var out = {};
+    var add = function (a, b) { if (a === id && b !== id && find(b)) out[b] = 1; if (b === id && a !== id && find(a)) out[a] = 1; };
+    AREAS.forEach(function (a) { M[a.list].forEach(function (it) {
+      ["parent", "owner", "touches", "relates", "items"].forEach(function (k) { arr(it[k]).forEach(function (t) { add(it.id, t); }); });
+    }); });
+    return Object.keys(out);
+  }
+  function descendants(id) {
+    var out = [], stack = [id];
+    while (stack.length) { var p = stack.pop(); M.components.forEach(function (c) { if (c.parent === p) { out.push(c.id); stack.push(c.id); } }); }
+    return out;
+  }
+
+  /* ================= coverage ================= */
+  function coverage() {
+    var cov = {}; COV_AREAS.forEach(function (a) { cov[a[0]] = { stated: 0, inferred: 0, decided: 0, gap: 0 }; });
+    var c = function (area, it) { cov[area][originOf(it)]++; };
+    M.components.forEach(function (x) { c("components", x); });
+    M.logic.forEach(function (x) { c("logic", x); });
+    M.machines.forEach(function (m) { arr(m.states).forEach(function (s) { c("states", s); }); arr(m.transitions).forEach(function (t) { c("states", t); }); });
+    M.uiStates.forEach(function (u) { arr(u.states).forEach(function (s) { if (s.origin !== "na") c("states", s); }); });
+    M.useCases.forEach(function (x) { c("useCases", x); });
+    M.data.forEach(function (x) { c("data", x); });
+    M.concerns.forEach(function (x) { c("concerns", x); });
+    M.gaps.forEach(function (g) { if (!g.resolution) cov[cov[g.area] ? g.area : "concerns"].gap++; });
+    var tot = { stated: 0, inferred: 0, decided: 0, gap: 0 };
+    COV_AREAS.forEach(function (a) { Object.keys(tot).forEach(function (k) { tot[k] += cov[a[0]][k]; }); });
+    var total = tot.stated + tot.inferred + tot.decided + tot.gap;
+    return { cov: cov, tot: tot, total: total,
+      request: total ? Math.round(100 * tot.stated / total) : 0,
+      shaped: total ? Math.round(100 * (tot.stated + tot.decided) / total) : 0,
+      blockers: M.gaps.filter(function (g) { return !g.resolution && g.severity === "blocker"; }).length };
+  }
+
+  /* ================= state ================= */
+  var view = location.hash === "#details" ? "details" : "map";
+  var sel = null;           // item id, "area:<key>", or "root"
+  var collapsed = {};
+  var filter = "all";
+  var UNDO = [];
+  var canWrite = true;
+  var THREADS = {};          // node id -> [{q, a, changes, applied, pending, err}]
+  var db = null, docRef = null, sampleFn = null, sampleState = "loading";
+
+  /* ================= saving ================= */
+  var saveEl = document.getElementById("save");
+  var saveState = "local", saving = false, dirty = false, saveTimer = null;
+  function setSave(s, msg) { saveState = s; saveEl.className = "save" + (s === "error" ? " err" : ""); saveEl.textContent = msg; }
+  function scheduleSave() {
+    if (!docRef || !canWrite) { if (!docRef) setSave("local", "Changes are only in this tab"); return; }
+    dirty = true; setSave("pending", "Unsaved changes…");
+    clearTimeout(saveTimer); saveTimer = setTimeout(flush, 700);
+  }
+  function flush() {
+    if (saving || !dirty || !docRef) return;
+    saving = true; dirty = false; setSave("saving", "Saving…");
+    var body = { map: M, rev: M.feature.rev, savedAt: new Date().toISOString() };
+    if (JSON.stringify(body).length > 250000) { saving = false; setSave("error", "Map is too large to save (256 KB limit)"); return; }
+    docRef.set(clone(body)).then(function () {
+      saving = false; setSave("saved", "Saved · rev " + M.feature.rev);
+      if (dirty) flush();
+    }, function (e) {
+      saving = false;
+      if (e && e.code === "invalid_argument") { canWrite = false; document.body.classList.add("readonly"); setSave("error", "View only: you can't edit this map"); }
+      else if (e && e.code === "unavailable") { dirty = true; setTimeout(flush, 1500 + Math.random() * 1500); setSave("error", "Couldn't reach storage, retrying…"); }
+      else setSave("error", "Not saved: " + ((e && e.message) || "unknown error"));
+    });
+  }
+
+  function commit(desc, fn, opts) {
+    if (!canWrite) return;
+    opts = opts || {};
+    UNDO.push(JSON.stringify(M)); if (UNDO.length > 40) UNDO.shift();
+    fn(M);
+    M.feature.rev = (M.feature.rev || 0) + 1;
+    M.feature.updated = today();
+    M.changelog.push({ at: new Date().toISOString(), rev: M.feature.rev, by: "user", change: desc });
+    if (M.changelog.length > 200) M.changelog = M.changelog.slice(-200);
+    renderAll(opts.inspector !== false);
+    scheduleSave();
+  }
+  function undo() {
+    if (!UNDO.length) return;
+    var rev = M.feature.rev;
+    M = normalize(JSON.parse(UNDO.pop()));
+    M.feature.rev = rev + 1;
+    M.changelog.push({ at: new Date().toISOString(), rev: M.feature.rev, by: "user", change: "Undid the last change" });
+    if (sel && sel !== "root" && sel.indexOf("area:") !== 0 && !find(sel)) sel = null;
+    renderAll(true); scheduleSave(); toast("Undone");
+  }
+
+  /* ================= mutations ================= */
+  function deleteBranch(id) {
+    var f = find(id); if (!f) return;
+    var gone = [id].concat(f.list === "components" ? descendants(id) : []);
+    commit("Deleted " + gone.join(", ") + " (" + labelOf(f.item) + ")", function (m) {
+      AREAS.forEach(function (a) { m[a.list] = m[a.list].filter(function (it) { return gone.indexOf(it.id) < 0; }); });
+      m.uiStates = m.uiStates.filter(function (u) { return gone.indexOf(u.component) < 0; });
+      AREAS.forEach(function (a) { m[a.list].forEach(function (it) {
+        ["touches", "relates", "items"].forEach(function (k) { if (Array.isArray(it[k])) it[k] = it[k].filter(function (t) { return gone.indexOf(t) < 0; }); });
+        if (gone.indexOf(it.parent) >= 0) delete it.parent;
+        if (gone.indexOf(it.owner) >= 0) delete it.owner;
+      }); });
+    });
+    if (gone.indexOf(sel) >= 0) { sel = "area:" + f.area.key; renderAll(true); }
+    toast("Deleted " + (gone.length > 1 ? gone.length + " items" : id), true);
+  }
+  function blankItem(list, parent) {
+    var base = { origin: "stated" };
+    switch (list) {
+      case "components": return Object.assign(base, { name: "New component", kind: "ui", change: "new", responsibility: "", status: "todo" }, parent ? { parent: parent } : {});
+      case "logic": return Object.assign(base, { name: "New rule", kind: "rule", description: "", status: "todo" });
+      case "machines": return Object.assign(base, { name: "New state machine", initial: "idle", states: [{ id: "idle", name: "Idle", origin: "stated" }], transitions: [] });
+      case "useCases": return Object.assign(base, { title: "New use case", kind: "happy", actor: "", trigger: "", steps: [], outcome: "", touches: [], status: "todo" });
+      case "data": return Object.assign(base, { name: "NewEntity", kind: "entity", change: "new", fields: [] });
+      case "concerns": return Object.assign(base, { area: "errors", description: "New concern", status: "todo" });
+      case "gaps": delete base.origin; return Object.assign(base, { area: "components", severity: "major", question: "New question", why: "", suggestion: "", options: [], resolution: null });
+      case "buildPlan": return Object.assign(base, { title: "New step", items: [], status: "todo" });
+    }
+    return base;
+  }
+  function addItem(list, parent, preset) {
+    var a = AREA_BY_LIST[list]; var id = nextId(a.prefix);
+    var it = Object.assign(blankItem(list, parent), preset || {}); it.id = id;
+    commit("Added " + id + " (" + labelOf(it) + ")", function (m) { m[list].push(it); });
+    sel = id; renderAll(true);
+    var first = document.querySelector("#inspector [data-f]"); if (first) { first.focus(); if (first.select) first.select(); }
+    return id;
+  }
+
+  /* ================= rendering helpers ================= */
+  var om = function (o) { return '<span class="om ' + o + '">' + ORIGIN_LABEL[o] + "</span>"; };
+  var stPill = function (s) { return s ? '<span class="st ' + esc(s) + '">' + esc(s) + "</span>" : ""; };
+  function ref(id) {
+    var f = find(id);
+    if (!f) return '<span class="ref"><span class="id">' + esc(id) + "</span></span>";
+    var l = String(labelOf(f.item)); if (l.length > 38) l = l.slice(0, 36) + "…";
+    return '<button type="button" class="ref" data-sel="' + esc(id) + '"><span class="id">' + esc(id) + "</span>" + esc(l) + "</button>";
+  }
+  var refs = function (ids) { ids = arr(ids).filter(Boolean); return ids.length ? '<div class="refs">' + ids.map(ref).join("") + "</div>" : ""; };
+  function matches(it, list) {
+    if (filter === "all") return true;
+    if (list === "gaps") return filter === "gap" ? !it.resolution : filter === "decided" && !!it.resolution;
+    return originOf(it) === filter;
+  }
+
+  /* ================= command bar ================= */
+  function renderBar() {
+    var c = coverage();
+    var F = M.feature;
+    document.getElementById("title").textContent = F.name || "Untitled feature";
+    document.getElementById("phase").textContent = "Feature map" + (F.phase ? " · " + F.phase : "");
+    document.title = (F.name || "Feature") + " map";
+    var openGaps = M.gaps.filter(function (g) { return !g.resolution; }).length;
+    document.getElementById("metrics").innerHTML =
+      '<span class="metric m-stated" title="Share of the map your original request covered"><b>' + c.request + '%</b> from your request</span>' +
+      '<span class="metric m-decided" title="Stated + decided by you"><b>' + c.shaped + '%</b> shaped by you</span>' +
+      '<span class="metric m-inferred"><b>' + c.tot.inferred + "</b> inferred to review</span>" +
+      '<span class="metric m-gap"><b>' + openGaps + "</b> open question" + (openGaps === 1 ? "" : "s") + (c.blockers ? " · " + c.blockers + " blocking" : "") + "</span>";
+    document.getElementById("undo").disabled = !UNDO.length;
+    document.getElementById("tab-map").className = view === "map" ? "on" : "";
+    document.getElementById("tab-details").className = view === "details" ? "on" : "";
+    var F2 = [["all", "Everything"], ["inferred", "Inferred, to review"], ["gap", "Open questions"], ["stated", "From your request"], ["decided", "Decided by you"]];
+    document.getElementById("filters").innerHTML = '<span>Highlight</span>' + F2.map(function (f) { return '<button type="button" class="chip' + (filter === f[0] ? " on" : "") + '" data-filter="' + f[0] + '">' + f[1] + "</button>"; }).join("") +
+      (view === "map" ? '<span class="spacer"></span><button type="button" class="chip" data-act="expand">Expand all</button><button type="button" class="chip" data-act="collapse">Collapse all</button>' : "");
+    document.documentElement.style.setProperty("--barh", document.getElementById("bar").offsetHeight + "px");
+  }
+
+  /* ================= mind map ================= */
+  function nodeHTML(o) {
+    // o: {sel, cls, id, label, count, kids(html), origin, status, sev, collapsible}
+    var isCol = o.collapsible && collapsed[o.sel];
+    var tog = o.collapsible ? '<span class="tog" data-tog="' + esc(o.sel) + '" title="' + (isCol ? "Expand" : "Collapse") + '">' + (isCol ? "+" : "−") + "</span>" : "";
+    var btn = '<button type="button" class="node ' + o.cls + '" data-sel="' + esc(o.sel) + '">' +
+      (o.id ? '<span class="nid">' + esc(o.id) + "</span>" : "") +
+      (o.sev ? '<span class="sev-b">' + esc(o.sev) + "</span>" : "") +
+      '<span class="nl" title="' + esc(o.label) + '">' + esc(o.label) + "</span>" +
+      (o.status && o.status !== "todo" ? '<span class="sdot ' + esc(o.status) + '" title="' + esc(o.status) + '"></span>' : "") +
+      (o.count != null ? '<span class="cnt">' + o.count + "</span>" : "") + tog + "</button>";
+    return '<div class="mm-branch">' + btn + (o.kids && !isCol ? '<div class="mm-kids">' + o.kids + "</div>" : "") + "</div>";
+  }
+  function itemNode(it, list, kids) {
+    var o = list === "gaps" ? (it.resolution ? "resolved" : "gap") : originOf(it);
+    return nodeHTML({ sel: it.id, cls: "n-" + o + (matches(it, list) ? "" : " nomatch"), id: it.id, label: labelOf(it), status: it.status,
+      sev: list === "gaps" && !it.resolution && it.severity === "blocker" ? "blocker" : "", kids: kids, collapsible: !!kids, count: null });
+  }
+  function renderMap() {
+    var byParent = {}, roots = [];
+    M.components.forEach(function (c) { if (c.parent && M.components.some(function (p) { return p.id === c.parent; })) (byParent[c.parent] = byParent[c.parent] || []).push(c); else roots.push(c); });
+    var compNode = function (c, depth) {
+      var kids = (byParent[c.id] || []).map(function (k) { return compNode(k, depth + 1); }).join("");
+      return itemNode(c, "components", depth < 10 && kids ? kids : "");
+    };
+    var areaKids = {
+      components: roots.map(function (c) { return compNode(c, 0); }).join(""),
+      logic: M.logic.map(function (x) { return itemNode(x, "logic"); }).join(""),
+      states: M.machines.map(function (m) {
+        var kids = arr(m.states).map(function (s) {
+          return '<div class="mm-branch"><button type="button" class="node sub n-' + originOf(s) + (matches(s, "machines") ? "" : " nomatch") + '" data-sel="' + esc(m.id) + '"><span class="nl">' + esc(s.name || s.id) + (s.final ? " ◉" : "") + "</span></button></div>";
+        }).join("");
+        return itemNode(m, "machines", kids);
+      }).join(""),
+      useCases: M.useCases.map(function (x) { return itemNode(x, "useCases"); }).join(""),
+      data: M.data.map(function (x) { return itemNode(x, "data"); }).join(""),
+      concerns: M.concerns.map(function (x) { return itemNode(x, "concerns"); }).join(""),
+      gaps: M.gaps.slice().sort(function (a, b) { return (!!a.resolution - !!b.resolution) || (sevRank(a) - sevRank(b)); }).map(function (x) { return itemNode(x, "gaps"); }).join(""),
+      build: M.buildPlan.map(function (x) { return itemNode(x, "buildPlan"); }).join("")
+    };
+    var areas = AREAS.map(function (a) {
+      var n = M[a.list].length;
+      var open = a.list === "gaps" ? M.gaps.filter(function (g) { return !g.resolution; }).length : null;
+      return nodeHTML({ sel: "area:" + a.key, cls: "area", label: a.label, count: a.list === "gaps" ? open + "/" + n : n, kids: areaKids[a.key], collapsible: n > 0 });
+    }).join("");
+    var root = nodeHTML({ sel: "root", cls: "root", label: M.feature.name || "Feature", kids: areas, collapsible: false });
+    return '<div class="mm-wrap"><div class="mm">' + root + "</div></div>" +
+      '<p class="small" style="margin-top:14px">Click a node to edit it, delete its branch or ask Claude about it. Dashed = inferred by Claude, double = decided by you, hatched = open question.</p>';
+  }
+  function sevRank(g) { return { blocker: 0, major: 1, minor: 2 }[g.severity] != null ? { blocker: 0, major: 1, minor: 2 }[g.severity] : 3; }
+
+  /* ================= details ================= */
+  function card(it, list, inner) {
+    var o = list === "gaps" ? (it.resolution ? "decided" : "gap") : originOf(it);
+    return '<article class="card o-' + o + (matches(it, list) ? "" : " nomatch") + '" data-sel="' + esc(it.id) + '">' + inner + "</article>";
+  }
+  function addBtn(list) { return '<button type="button" class="btn sm edit-only" data-add="' + list + '">Add</button>'; }
+  function renderDetails() {
+    var c = coverage(), F = M.feature, h = [];
+    h.push('<section id="overview">' + (F.summary ? '<p class="summary">' + esc(F.summary) + "</p>" : "") +
+      (F.request ? '<blockquote class="request"><span class="lbl">Original request</span><q>' + esc(F.request) + "</q></blockquote>" : "") + "</section>");
+    var seg = function (cv, k, t) { return cv[k] ? '<span class="b-' + k + '" style="width:' + (100 * cv[k] / t) + '%"></span>' : ""; };
+    var done = M.buildPlan.filter(function (p) { return p.status === "done"; }).length;
+    h.push('<section id="coverage"><div class="sh"><h2>Coverage</h2><span class="sub">How much of the map came from you</span></div><div class="cov"><div><div class="big">' + c.request + '%</div><p style="margin:6px 0 12px">of this map was in your original request. With your decisions since: <b>' + c.shaped + "%</b>.</p>" +
+      '<div style="display:grid;gap:5px">' + ["stated", "decided", "inferred", "gap"].map(function (k) { return '<div style="display:flex;justify-content:space-between">' + om(k) + '<span class="mono">' + c.tot[k] + "</span></div>"; }).join("") + "</div></div>" +
+      '<div class="bars">' + COV_AREAS.map(function (a) { var cv = c.cov[a[0]], t = cv.stated + cv.inferred + cv.decided + cv.gap;
+        return '<div class="bar-row"><span>' + a[1] + '</span><div class="hbar">' + (t ? seg(cv, "stated", t) + seg(cv, "decided", t) + seg(cv, "inferred", t) + seg(cv, "gap", t) : "") + '</div><span class="c">' + cv.stated + "/" + t + (cv.gap ? " · " + cv.gap + "?" : "") + "</span></div>"; }).join("") +
+      (M.buildPlan.length ? '<div class="bar-row"><span>Build</span><div class="hbar"><span class="b-done" style="width:' + (100 * done / M.buildPlan.length) + '%"></span></div><span class="c">' + done + "/" + M.buildPlan.length + "</span></div>" : "") + "</div></div></section>");
+
+    // questions
+    var gs = M.gaps.slice().sort(function (a, b) { return (!!a.resolution - !!b.resolution) || (sevRank(a) - sevRank(b)); });
+    h.push('<section id="questions"><div class="sh"><h2>Open questions</h2><span class="sub">What the request didn\'t settle</span>' + addBtn("gaps") + '</div>' + (gs.length ? '<div class="grid2">' + gs.map(function (g) {
+      return card(g, "gaps", '<div class="card-top"><span class="sev ' + esc(g.severity || "minor") + '">' + esc(g.severity || "minor") + '</span><span class="id">' + esc(g.id) + '</span><span class="small">' + esc(g.area || "") + "</span></div>" +
+        '<h3>' + esc(g.question) + "</h3>" + (g.why ? '<p class="desc small">' + esc(g.why) + "</p>" : "") +
+        (g.resolution ? '<div class="res">→ ' + esc(g.resolution) + "</div>" : (g.suggestion ? '<div class="sugg"><b>Suggested:</b> ' + esc(g.suggestion) + "</div>" : "")) + refs(g.relates));
+    }).join("") + "</div>" : '<p class="empty-note">No questions.</p>') + "</section>");
+
+    // components
+    var byParent = {}, roots = [];
+    M.components.forEach(function (x) { if (x.parent && M.components.some(function (p) { return p.id === x.parent; })) (byParent[x.parent] = byParent[x.parent] || []).push(x); else roots.push(x); });
+    var cnode = function (x, d) {
+      var kids = byParent[x.id] || [];
+      return "<div>" + card(x, "components", '<div class="card-top"><span class="id">' + esc(x.id) + "</span><h3>" + esc(x.name) + '</h3><span class="pill kind">' + esc(x.kind || "") + "</span>" + (x.change ? '<span class="pill ' + esc(x.change) + '">' + esc(x.change) + "</span>" : "") + '<span class="spacer"></span>' + om(originOf(x)) + stPill(x.status) + "</div>" +
+        (x.file ? '<div class="file">' + esc(x.file) + "</div>" : "") + (x.responsibility ? '<p class="desc">' + esc(x.responsibility) + "</p>" : "") +
+        ((arr(x.inputs).length || arr(x.outputs).length) ? '<dl class="kv">' + (arr(x.inputs).length ? "<dt>In</dt><dd><code>" + arr(x.inputs).map(esc).join("</code>, <code>") + "</code></dd>" : "") + (arr(x.outputs).length ? "<dt>Out</dt><dd><code>" + arr(x.outputs).map(esc).join("</code>, <code>") + "</code></dd>" : "") + "</dl>" : "")) +
+        (kids.length && d < 10 ? '<div class="tree-kids" style="margin-top:8px">' + kids.map(function (k) { return cnode(k, d + 1); }).join("") + "</div>" : "") + "</div>";
+    };
+    h.push('<section id="components"><div class="sh"><h2>Components</h2><span class="sub">' + M.components.filter(function (x) { return x.change === "new"; }).length + " new · " + M.components.filter(function (x) { return x.change === "modify"; }).length + " modified</span>" + addBtn("components") + '</div>' +
+      (M.components.length ? '<div class="tree">' + roots.map(function (x) { return cnode(x, 0); }).join("") + "</div>" : '<p class="empty-note">No components yet.</p>') + "</section>");
+
+    // states
+    var CANON = ["loading", "empty", "success", "error", "disabled"], extra = [], unmapped = 0;
+    M.uiStates.forEach(function (u) { arr(u.states).forEach(function (s) { var n = String(s.name || "").toLowerCase(); if (n && CANON.indexOf(n) < 0 && extra.indexOf(n) < 0) extra.push(n); }); });
+    var cols = CANON.concat(extra);
+    var rows = M.uiStates.map(function (u) {
+      var mp = {}; arr(u.states).forEach(function (s) { mp[String(s.name || "").toLowerCase()] = s; });
+      return "<tr><td>" + ref(u.component) + "</td>" + cols.map(function (cn) {
+        var s = mp[cn];
+        if (!s) { if (CANON.indexOf(cn) >= 0) { unmapped++; return '<td class="cell unmapped">Not mapped</td>'; } return '<td class="cell na">–</td>'; }
+        if (s.origin === "na") return '<td class="cell na">n/a</td>';
+        return '<td class="cell">' + om(originOf(s)) + "<div>" + esc(s.description || "") + "</div></td>";
+      }).join("") + "</tr>";
+    }).join("");
+    h.push('<section id="states"><div class="sh"><h2>States</h2><span class="sub">' + M.machines.length + " state machine" + (M.machines.length === 1 ? "" : "s") + (unmapped ? ' · <span style="color:var(--gap)">' + unmapped + " UI states not mapped</span>" : "") + "</span>" + addBtn("machines") + "</div>" +
+      M.machines.map(function (m) {
+        return card(m, "machines", '<div class="card-top"><span class="id">' + esc(m.id) + "</span><h3>" + esc(m.name) + "</h3>" + (m.owner ? ref(m.owner) : "") + '<span class="spacer"></span>' + om(originOf(m)) + "</div>" +
+          '<div class="diagram">' + machineSVG(m) + "</div>" +
+          '<div class="small">' + arr(m.states).filter(function (s) { return s.description; }).map(function (s) { return "<b>" + esc(s.name || s.id) + "</b> " + esc(s.description); }).join(" · ") + "</div>");
+      }).join("") +
+      (M.uiStates.length ? '<h3 class="group-h">UI states per component</h3><div class="tablewrap"><table><thead><tr><th>Component</th>' + cols.map(function (x) { return "<th>" + esc(x) + "</th>"; }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table></div>" : "") + "</section>");
+
+    // logic
+    h.push('<section id="logic"><div class="sh"><h2>Logic</h2><span class="sub">Rules, validations and flows</span>' + addBtn("logic") + "</div>" + (M.logic.length ? '<div class="grid2">' + M.logic.map(function (l) {
+      return card(l, "logic", '<div class="card-top"><span class="id">' + esc(l.id) + "</span><h3>" + esc(l.name) + '</h3><span class="pill kind">' + esc(l.kind || "") + '</span><span class="spacer"></span>' + om(originOf(l)) + stPill(l.status) + "</div>" +
+        (l.description ? '<p class="desc">' + esc(l.description) + "</p>" : "") + (arr(l.steps).length ? '<ol class="steps">' + arr(l.steps).map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>" : "") + refs([l.owner].concat(arr(l.relates))));
+    }).join("") + "</div>" : '<p class="empty-note">No logic yet.</p>') + "</section>");
+
+    // use cases
+    var UK = [["happy", "Happy path"], ["alternate", "Alternate paths"], ["edge", "Edge cases"], ["error", "Error paths"]];
+    h.push('<section id="use-cases"><div class="sh"><h2>Use cases</h2><span class="sub">' + M.useCases.filter(function (u) { return u.status === "verified"; }).length + " of " + M.useCases.length + " verified</span>" + addBtn("useCases") + "</div>" +
+      UK.concat([["other", "Other"]]).map(function (k) {
+        var list = M.useCases.filter(function (u) { return k[0] === "other" ? !UK.some(function (x) { return x[0] === u.kind; }) : u.kind === k[0]; });
+        if (!list.length) return "";
+        return '<h3 class="group-h">' + k[1] + " · " + list.length + '</h3><div class="grid2">' + list.map(function (u) {
+          return card(u, "useCases", '<div class="card-top"><span class="id">' + esc(u.id) + "</span><h3>" + esc(u.title) + '</h3><span class="spacer"></span>' + om(originOf(u)) + stPill(u.status) + "</div>" +
+            '<dl class="kv">' + (u.actor ? "<dt>Actor</dt><dd>" + esc(u.actor) + "</dd>" : "") + (u.trigger ? "<dt>Trigger</dt><dd>" + esc(u.trigger) + "</dd>" : "") + "</dl>" +
+            (arr(u.steps).length ? '<ol class="steps">' + arr(u.steps).map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>" : "") +
+            (u.outcome ? '<dl class="kv"><dt>Result</dt><dd>' + esc(u.outcome) + "</dd>" + (u.test ? '<dt>Test</dt><dd class="mono">' + esc(u.test) + "</dd>" : "") + "</dl>" : "") + refs(u.touches));
+        }).join("") + "</div>";
+      }).join("") + "</section>");
+
+    // data
+    h.push('<section id="data"><div class="sh"><h2>Data</h2><span class="sub">Entities, payloads and events</span>' + addBtn("data") + "</div>" + (M.data.length ? '<div class="grid2">' + M.data.map(function (d) {
+      var f = arr(d.fields);
+      return card(d, "data", '<div class="card-top"><span class="id">' + esc(d.id) + "</span><h3>" + esc(d.name) + '</h3><span class="pill kind">' + esc(d.kind || "") + "</span>" + (d.change ? '<span class="pill ' + esc(d.change) + '">' + esc(d.change) + "</span>" : "") + '<span class="spacer"></span>' + om(originOf(d)) + "</div>" +
+        (d.persistence ? '<div class="small">' + esc(d.persistence) + "</div>" : "") +
+        (f.length ? '<div class="tablewrap"><table><thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead><tbody>' + f.map(function (x) { return '<tr><td class="mono">' + esc(x.name) + (x.required === false ? "?" : "") + '</td><td class="mono">' + esc(x.type) + "</td><td>" + esc(x.notes || "") + "</td></tr>"; }).join("") + "</tbody></table></div>" : "") + refs(d.relates));
+    }).join("") + "</div>" : '<p class="empty-note">No data yet.</p>') + "</section>");
+
+    // concerns
+    var cas = []; M.concerns.forEach(function (x) { if (cas.indexOf(x.area) < 0) cas.push(x.area); });
+    h.push('<section id="concerns"><div class="sh"><h2>Cross-cutting</h2><span class="sub">Errors, security, performance, accessibility and the rest</span>' + addBtn("concerns") + "</div>" + (M.concerns.length ? cas.map(function (a) {
+      return '<h3 class="group-h">' + esc(a || "general") + '</h3><div class="grid2">' + M.concerns.filter(function (x) { return x.area === a; }).map(function (x) {
+        return card(x, "concerns", '<div class="card-top"><span class="id">' + esc(x.id) + '</span><span class="spacer"></span>' + om(originOf(x)) + stPill(x.status) + '</div><p class="desc">' + esc(x.description) + "</p>" + refs(x.relates));
+      }).join("") + "</div>";
+    }).join("") : '<p class="empty-note">Nothing yet.</p>') + "</section>");
+
+    // build
+    h.push('<section id="build"><div class="sh"><h2>Build plan</h2><span class="sub">' + done + " of " + M.buildPlan.length + " steps done</span>" + addBtn("buildPlan") + "</div>" + (M.buildPlan.length ? '<div style="display:grid;gap:8px">' + M.buildPlan.map(function (p, i) {
+      return card(p, "buildPlan", '<div class="card-top"><span class="plan-num">' + (i + 1) + "</span><h3>" + esc(p.title) + '</h3><span class="id">' + esc(p.id) + '</span><span class="spacer"></span>' + stPill(p.status || "todo") + "</div>" + (p.notes ? '<p class="desc small">' + esc(p.notes) + "</p>" : "") + refs(p.items));
+    }).join("") + "</div>" : '<p class="empty-note">No build plan yet.</p>') + "</section>");
+    return '<div class="details">' + h.join("") + "</div>";
+  }
+
+  function machineSVG(m) {
+    var states = arr(m.states), trans = arr(m.transitions);
+    if (!states.length) return '<p class="small">No states.</p>';
+    var ids = states.map(function (s) { return s.id; });
+    var init = m.initial && ids.indexOf(m.initial) >= 0 ? m.initial : ids[0];
+    var layer = {}; layer[init] = 0; var q = [init];
+    while (q.length) { var s = q.shift(); trans.forEach(function (t) { if (t.from === s && layer[t.to] === undefined && ids.indexOf(t.to) >= 0) { layer[t.to] = layer[s] + 1; q.push(t.to); } }); }
+    var maxL = 0; Object.keys(layer).forEach(function (k) { maxL = Math.max(maxL, layer[k]); });
+    states.forEach(function (st) { if (layer[st.id] === undefined) layer[st.id] = ++maxL; });
+    var cols = {}; states.forEach(function (st) { (cols[layer[st.id]] = cols[layer[st.id]] || []).push(st.id); });
+    var NW = 150, NH = 44, GX = 120, GY = 56, PADX = 44, TOP = 54;
+    var maxRows = 1; Object.keys(cols).forEach(function (k) { maxRows = Math.max(maxRows, cols[k].length); });
+    var P = {};
+    Object.keys(cols).forEach(function (L) { var c = cols[L]; c.forEach(function (id, i) { P[id] = { x: PADX + (+L) * (NW + GX), y: TOP + (i + (maxRows - c.length) / 2) * (NH + GY) }; }); });
+    var width = PADX * 2 + (maxL + 1) * (NW + GX) - GX, deepest = TOP + maxRows * (NH + GY) - GY;
+    var pairCount = {}, edges = [], labels = [], mid = function (a, b, c, d) { return [(a[0] + 3 * b[0] + 3 * c[0] + d[0]) / 8, (a[1] + 3 * b[1] + 3 * c[1] + d[1]) / 8]; };
+    var sid = String(m.id).replace(/[^A-Za-z0-9_-]/g, "");
+    trans.forEach(function (t) {
+      var a = P[t.from], b = P[t.to]; if (!a || !b) return;
+      var o = originOf(t), key = [t.from, t.to].sort().join("|"), k = pairCount[key] = (pairCount[key] || 0) + 1, off = (k - 1) * 22, p0, p1, p2, p3;
+      if (t.from === t.to) { p0 = [a.x + NW * .3, a.y]; p3 = [a.x + NW * .7, a.y]; p1 = [a.x + NW * .2, a.y - 44 - off]; p2 = [a.x + NW * .8, a.y - 44 - off]; }
+      else if (layer[t.to] > layer[t.from]) { p0 = [a.x + NW, a.y + NH / 2]; p3 = [b.x, b.y + NH / 2]; var dx = (p3[0] - p0[0]) / 2; p1 = [p0[0] + dx, p0[1] - off]; p2 = [p3[0] - dx, p3[1] - off]; }
+      else { p0 = [a.x + NW * .42, a.y + NH]; p3 = [b.x + NW * .58, b.y + NH]; var depth = Math.max(p0[1], p3[1]) + 40 + 16 * Math.abs(layer[t.from] - layer[t.to]) + off; p1 = [p0[0], depth]; p2 = [p3[0], depth]; deepest = Math.max(deepest, depth); }
+      var lp = mid(p0, p1, p2, p3);
+      edges.push('<path class="edge e-' + o + '" marker-end="url(#ah-' + sid + "-" + o + ')" d="M' + p0 + " C" + p1 + " " + p2 + " " + p3 + '"><title>' + esc(t.from + " → " + t.to + (t.event ? " on " + t.event : "") + (t.guard ? " [" + t.guard + "]" : "")) + "</title></path>");
+      var text = (t.event || "") + (t.guard ? " [" + t.guard + "]" : "");
+      if (text) { if (text.length > 26) text = text.slice(0, 25) + "…"; var w = text.length * 6.8 + 10; labels.push('<g class="lbl"><rect x="' + (lp[0] - w / 2) + '" y="' + (lp[1] - 9) + '" width="' + w + '" height="18" rx="4"/><text x="' + lp[0] + '" y="' + (lp[1] + 4) + '" text-anchor="middle">' + esc(text) + "</text></g>"); }
+    });
+    var nodes = states.map(function (st) {
+      var p = P[st.id], o = originOf(st), name = String(st.name || st.id); if (name.length > 19) name = name.slice(0, 18) + "…";
+      return '<g class="node-s n-' + o + (st.final ? " final" : "") + '"><title>' + esc((st.name || st.id) + (st.description ? " — " + st.description : "")) + "</title>" +
+        (st.final ? '<rect class="outer" x="' + (p.x - 4) + '" y="' + (p.y - 4) + '" width="' + (NW + 8) + '" height="' + (NH + 8) + '" rx="13"/>' : "") +
+        '<rect x="' + p.x + '" y="' + p.y + '" width="' + NW + '" height="' + NH + '" rx="10"/><text x="' + (p.x + NW / 2) + '" y="' + (p.y + NH / 2 + 4.5) + '" text-anchor="middle">' + esc(name) + "</text></g>";
+    }).join("");
+    var ip = P[init], height = deepest + 28;
+    var start = '<circle class="start" cx="' + (ip.x - 30) + '" cy="' + (ip.y + NH / 2) + '" r="6"/><path class="edge e-stated" marker-end="url(#ah-' + sid + '-stated)" d="M' + (ip.x - 24) + "," + (ip.y + NH / 2) + " L" + (ip.x - 2) + "," + (ip.y + NH / 2) + '"/>';
+    var markers = ["stated", "inferred", "decided"].map(function (o) { return '<marker id="ah-' + sid + "-" + o + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-' + o + '" d="M0,0 L10,5 L0,10 z"/></marker>'; }).join("");
+    return '<svg width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + " " + height + '" role="img" aria-label="State diagram for ' + esc(m.name) + '"><defs>' + markers + "</defs>" + edges.join("") + start + nodes + labels.join("") + "</svg>";
+  }
+
+  /* ================= inspector ================= */
+  var LINE_FIELDS = {};
+  function fld(key, label, type, value, extra) {
+    extra = extra || {};
+    var id = "f-" + key.replace(/[^a-z0-9]/gi, "-");
+    var ctl;
+    if (type === "select") ctl = '<select id="' + id + '" data-f="' + key + '">' + extra.options.map(function (o) { var v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '"' + (String(value == null ? "" : value) === String(v) ? " selected" : "") + ">" + esc(l) + "</option>"; }).join("") + "</select>";
+    else if (type === "textarea" || type === "lines") ctl = '<textarea id="' + id + '" data-f="' + key + '"' + (extra.mono ? ' class="mono"' : "") + ' rows="' + (extra.rows || 3) + '">' + esc(type === "lines" ? arr(value).join("\n") : value) + "</textarea>";
+    else ctl = '<input id="' + id + '" data-f="' + key + '" value="' + esc(value == null ? "" : value) + '"' + (extra.placeholder ? ' placeholder="' + esc(extra.placeholder) + '"' : "") + ">";
+    if (type === "lines") LINE_FIELDS[key] = 1;
+    return '<div class="field"><label for="' + id + '">' + esc(label) + "</label>" + ctl + (extra.hint ? '<span class="hint">' + esc(extra.hint) + "</span>" : "") + "</div>";
+  }
+  var compOptions = function (self) { return [["", "—"]].concat(M.components.filter(function (c) { return c.id !== self; }).map(function (c) { return [c.id, c.id + " · " + c.name]; })); };
+  var originSel = function (it) { return fld("origin", "Origin", "select", it.origin || "inferred", { options: [["stated", "Stated · from the request"], ["inferred", "Inferred · added by Claude"], ["decided", "Decided · by you"]] }); };
+
+  function renderInspector() {
+    var el = document.getElementById("inspector");
+    LINE_FIELDS = {};
+    if (!sel) {
+      el.hidden = window.matchMedia("(max-width: 1000px)").matches;
+      el.innerHTML = '<div class="insp"><div class="insp-head"><h2>Inspector</h2><p class="small">Select a node on the map to edit it, delete its branch, or ask Claude about it. Start with the open questions, then skim the dashed (inferred) nodes and confirm or change them.</p></div>' + askPanel("root") + "</div>";
+      return;
+    }
+    el.hidden = false;
+    var head = "", body = "", actions = "";
+    var close = '<button type="button" class="btn sm insp-close" data-act="close">Close</button>';
+    if (sel === "root") {
+      var F = M.feature;
+      head = '<span class="id">Feature</span><h2>' + esc(F.name || "Untitled") + "</h2>";
+      body = fld("feature.name", "Name", "text", F.name) + fld("feature.summary", "Summary", "textarea", F.summary) +
+        fld("feature.phase", "Phase", "select", F.phase || "review", { options: ["mapping", "review", "approved", "building", "done"], hint: "Set to approved when the map is how you want it, then tell Claude Code to build it." }) +
+        (F.request ? '<div class="field"><label>Original request</label><div class="request" style="padding:8px 10px"><q>' + esc(F.request) + "</q></div></div>" : "");
+      actions = M.feature.phase !== "approved" ? '<button type="button" class="btn primary edit-only" data-act="approve">Approve map for build</button>' : '<span class="small">Approved. In Claude Code, say "build ' + esc(F.slug || F.name || "this feature") + '".</span>';
+    } else if (sel.indexOf("area:") === 0) {
+      var a = AREAS.filter(function (x) { return "area:" + x.key === sel; })[0];
+      head = '<span class="id">Branch</span><h2>' + esc(a.label) + "</h2>";
+      body = '<p class="small">' + M[a.list].length + " item" + (M[a.list].length === 1 ? "" : "s") + ". Ask Claude what's missing here, or add your own.</p>";
+      actions = '<button type="button" class="btn edit-only" data-add="' + a.list + '">Add ' + esc(a.label.toLowerCase().replace(/s$/, "")) + "</button>";
+    } else {
+      var f = find(sel); if (!f) { sel = null; return renderInspector(); }
+      var it = f.item, L = f.list;
+      var o = L === "gaps" ? (it.resolution ? "decided" : "gap") : originOf(it);
+      head = '<div class="card-top"><span class="id">' + esc(it.id) + '</span><span class="small">' + esc(f.area.label) + "</span>" + om(o) + "</div><h2>" + esc(labelOf(it)) + "</h2>";
+      actions = (L !== "gaps" && originOf(it) === "inferred" ? '<button type="button" class="btn primary edit-only" data-act="confirm">Confirm</button>' : "") +
+        (L === "components" ? '<button type="button" class="btn edit-only" data-act="addchild">Add sub-component</button>' : "") +
+        (L === "buildPlan" ? '<button type="button" class="btn edit-only" data-act="up">Move up</button><button type="button" class="btn edit-only" data-act="down">Move down</button>' : "") +
+        '<button type="button" class="btn danger edit-only" data-act="delete">' + (L === "components" && descendants(it.id).length ? "Delete branch (" + (descendants(it.id).length + 1) + ")" : "Delete") + "</button>";
+      body = itemFields(it, L) + (relations(it.id).length ? '<div class="field"><label>Linked</label>' + refs(relations(it.id)) + "</div>" : "");
+    }
+    el.innerHTML = '<div class="insp"><div class="insp-head">' + close + head + '</div><div class="insp-actions">' + actions + "</div>" + body + '<hr class="divider">' + askPanel(sel) + "</div>";
+  }
+
+  function itemFields(it, L) {
+    var h = [];
+    var st = function (list) { return fld("status", "Status", "select", it.status || "todo", { options: list || STATUSES }); };
+    var rel = fld("relates", "Also linked to", "text", arr(it.relates).join(", "), { placeholder: "C2, L1", hint: "Ids, separated by commas" });
+    var notes = fld("notes", "Note for the build", "textarea", it.notes, { rows: 2, hint: "Anything Claude must respect when building this." });
+    switch (L) {
+      case "components":
+        h.push(fld("name", "Name", "text", it.name), '<div class="row2">' + fld("kind", "Kind", "select", it.kind, { options: KINDS.components }) + fld("change", "Change", "select", it.change || "new", { options: ["new", "modify", "existing"] }) + "</div>",
+          fld("parent", "Inside", "select", it.parent || "", { options: compOptions(it.id) }), fld("file", "File", "text", it.file, { placeholder: "src/…" }),
+          fld("responsibility", "Responsibility", "textarea", it.responsibility), fld("inputs", "Inputs", "lines", it.inputs, { mono: true, hint: "One per line" }), fld("outputs", "Outputs", "lines", it.outputs, { mono: true, hint: "One per line" }));
+        if (it.kind === "ui" || it.kind === "hook" || M.uiStates.some(function (u) { return u.component === it.id; })) {
+          var u = M.uiStates.filter(function (x) { return x.component === it.id; })[0];
+          h.push(fld("__ui", "UI states", "textarea", (u ? arr(u.states) : []).map(function (s) { return s.name + ": " + (s.origin === "na" ? "n/a" : (s.description || "")); }).join("\n"), { mono: true, rows: 5, hint: "One per line, as state: description. Write n/a for a state that doesn't apply. Columns: loading, empty, success, error, disabled." }));
+        }
+        h.push('<div class="row2">' + originSel(it) + st() + "</div>", notes, rel); break;
+      case "logic":
+        h.push(fld("name", "Name", "text", it.name), '<div class="row2">' + fld("kind", "Kind", "select", it.kind, { options: KINDS.logic }) + fld("owner", "Implemented in", "select", it.owner || "", { options: compOptions() }) + "</div>",
+          fld("description", "Description", "textarea", it.description), fld("steps", "Steps", "lines", it.steps, { rows: 4, hint: "One per line, in order" }), '<div class="row2">' + originSel(it) + st() + "</div>", notes, rel); break;
+      case "machines":
+        h.push(fld("name", "Name", "text", it.name), '<div class="row2">' + fld("initial", "Initial state", "text", it.initial) + fld("owner", "Belongs to", "text", it.owner, { placeholder: "D1" }) + "</div>",
+          fld("__states", "States", "textarea", arr(it.states).map(function (s) { return [s.id, s.name || s.id, s.description || ""].join(" | ") + (s.final ? " | final" : ""); }).join("\n"), { mono: true, rows: 6, hint: "id | Name | description | final (optional)" }),
+          fld("__trans", "Transitions", "textarea", arr(it.transitions).map(function (t) { return t.from + " -> " + t.to + (t.event ? " : " + t.event : "") + (t.guard ? " [" + t.guard + "]" : ""); }).join("\n"), { mono: true, rows: 6, hint: "from -> to : event [guard]" }),
+          originSel(it), rel); break;
+      case "useCases":
+        h.push(fld("title", "Title", "text", it.title), '<div class="row2">' + fld("kind", "Kind", "select", it.kind, { options: KINDS.useCases }) + fld("actor", "Actor", "text", it.actor) + "</div>",
+          fld("trigger", "Trigger", "text", it.trigger), fld("steps", "Steps", "lines", it.steps, { rows: 4, hint: "One per line, in order" }), fld("outcome", "Expected result", "textarea", it.outcome, { rows: 2 }),
+          fld("touches", "Touches", "text", arr(it.touches).join(", "), { placeholder: "C1, L2", hint: "Ids of the components and logic involved" }),
+          '<div class="row2">' + originSel(it) + st(UC_STATUSES) + "</div>", fld("test", "Test", "text", it.test, { placeholder: "Filled in during the build" }), notes); break;
+      case "data":
+        h.push(fld("name", "Name", "text", it.name), '<div class="row2">' + fld("kind", "Kind", "select", it.kind, { options: KINDS.data }) + fld("change", "Change", "select", it.change || "new", { options: ["new", "modify", "existing"] }) + "</div>",
+          fld("persistence", "Stored in", "text", it.persistence),
+          fld("__fields", "Fields", "textarea", arr(it.fields).map(function (x) { return [x.name, x.type || "", x.required === false ? "optional" : "required", x.notes || ""].join(" | "); }).join("\n"), { mono: true, rows: 6, hint: "name | type | required/optional | notes" }),
+          originSel(it), notes, rel); break;
+      case "concerns":
+        h.push(fld("area", "Area", "select", it.area, { options: KINDS.concerns }), fld("description", "Description", "textarea", it.description), '<div class="row2">' + originSel(it) + st() + "</div>", rel); break;
+      case "gaps":
+        h.push(fld("question", "Question", "textarea", it.question, { rows: 2 }), '<div class="row2">' + fld("severity", "Severity", "select", it.severity || "major", { options: ["blocker", "major", "minor"] }) + fld("area", "Area", "select", it.area, { options: COV_AREAS.map(function (a) { return [a[0], a[1]]; }) }) + "</div>",
+          it.why ? '<p class="desc small">' + esc(it.why) + "</p>" : "",
+          '<div class="field"><label>Answer with one click</label><div class="optbtns">' + [it.suggestion].concat(arr(it.options)).filter(Boolean).filter(function (v, i, a) { return a.indexOf(v) === i; }).map(function (o, i) { return '<button type="button" class="btn sm edit-only" data-answer="' + esc(o) + '">' + (i === 0 && it.suggestion ? "Suggested: " : "") + esc(o) + "</button>"; }).join("") + "</div></div>",
+          fld("resolution", "Your answer", "textarea", it.resolution || "", { rows: 3, hint: "Leave empty while the question is open." }),
+          fld("suggestion", "Suggested default", "textarea", it.suggestion, { rows: 2 }), fld("options", "Options", "lines", it.options, { rows: 3 }), rel); break;
+      case "buildPlan":
+        h.push(fld("title", "Step", "text", it.title), fld("items", "Covers", "text", arr(it.items).join(", "), { placeholder: "D1, C2", hint: "Ids this step builds" }), fld("status", "Status", "select", it.status || "todo", { options: STATUSES }), fld("notes", "Notes", "textarea", it.notes, { rows: 2 })); break;
+    }
+    return h.join("");
+  }
+
+  var CONTENT_FIELDS = { name: 1, title: 1, kind: 1, change: 1, parent: 1, file: 1, responsibility: 1, inputs: 1, outputs: 1, description: 1, steps: 1, owner: 1, actor: 1, trigger: 1, outcome: 1, touches: 1, persistence: 1, area: 1, initial: 1, __states: 1, __trans: 1, __fields: 1, __ui: 1 };
+  function applyField(key, raw) {
+    if (key.indexOf("feature.") === 0) {
+      var fk = key.slice(8);
+      if ((M.feature[fk] || "") === raw) return;
+      commit("Changed feature " + fk, function (m) { m.feature[fk] = raw; }, { inspector: false }); return;
+    }
+    var f = find(sel); if (!f) return;
+    var it = f.item, id = it.id;
+    var val = raw;
+    var idList = function (s) { return String(s).split(/[\s,]+/).map(function (x) { return x.trim(); }).filter(Boolean); };
+    if (LINE_FIELDS[key]) val = String(raw).split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+    if (key === "touches" || key === "relates" || key === "items") val = idList(raw);
+    if (key === "resolution") val = String(raw).trim() || null;
+    var before = JSON.stringify(key.indexOf("__") === 0 ? null : it[key]);
+    if (key.indexOf("__") !== 0 && before === JSON.stringify(val === "" ? undefined : val)) return;
+    commit("Edited " + id + " " + key.replace(/^__/, ""), function (m) {
+      var t = find(id).item;
+      if (key === "__states") {
+        var old = {}; arr(t.states).forEach(function (s) { old[s.id] = s; });
+        t.states = String(raw).split("\n").map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+          var p = l.split("|").map(function (x) { return x.trim(); }); var o = old[p[0]];
+          var s = { id: p[0], name: p[1] || p[0], description: p[2] || "" }; if (/^final$/i.test(p[3] || "")) s.final = true;
+          s.origin = o && o.name === s.name && (o.description || "") === s.description && !!o.final === !!s.final ? o.origin : "decided"; return s;
+        });
+      } else if (key === "__trans") {
+        var oldT = {}; arr(t.transitions).forEach(function (x) { oldT[x.from + ">" + x.to + ":" + (x.event || "") + "[" + (x.guard || "") + "]"] = x; });
+        t.transitions = String(raw).split("\n").map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+          var mm = /^(.+?)\s*->\s*([^:\[]+?)\s*(?::\s*([^\[]*?))?\s*(?:\[(.*)\])?\s*$/.exec(l); if (!mm) return null;
+          var x = { from: mm[1].trim(), to: mm[2].trim() }; if (mm[3]) x.event = mm[3].trim(); if (mm[4]) x.guard = mm[4].trim();
+          var o = oldT[x.from + ">" + x.to + ":" + (x.event || "") + "[" + (x.guard || "") + "]"]; x.origin = o ? o.origin : "decided"; return x;
+        }).filter(Boolean);
+      } else if (key === "__fields") {
+        var oldF = {}; arr(t.fields).forEach(function (x) { oldF[x.name] = x; });
+        t.fields = String(raw).split("\n").map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+          var p = l.split("|").map(function (x) { return x.trim(); });
+          var x = { name: p[0], type: p[1] || "", required: !/^opt/i.test(p[2] || "") }; if (p[3]) x.notes = p[3];
+          var o = oldF[x.name]; if (o && o.origin) x.origin = o.origin; return x;
+        });
+      } else if (key === "__ui") {
+        var u = m.uiStates.filter(function (x) { return x.component === id; })[0];
+        if (!u) { u = { component: id, states: [] }; m.uiStates.push(u); }
+        var oldU = {}; arr(u.states).forEach(function (s) { oldU[String(s.name).toLowerCase()] = s; });
+        u.states = String(raw).split("\n").map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+          var i = l.indexOf(":"), name = (i < 0 ? l : l.slice(0, i)).trim().toLowerCase(), d = i < 0 ? "" : l.slice(i + 1).trim();
+          if (/^n\/?a$/i.test(d)) return { name: name, description: "", origin: "na" };
+          var o = oldU[name]; return { name: name, description: d, origin: o && (o.description || "") === d && o.origin !== "na" ? o.origin : "decided" };
+        });
+        if (!u.states.length) m.uiStates = m.uiStates.filter(function (x) { return x !== u; });
+      } else {
+        if (val === "" || val == null || (Array.isArray(val) && !val.length && key !== "resolution")) { if (key === "resolution") t.resolution = null; else delete t[key]; }
+        else t[key] = val;
+      }
+      if (CONTENT_FIELDS[key] && t.origin === "inferred" && f.list !== "gaps") t.origin = "decided";
+    }, { inspector: key === "resolution" || key === "origin" || key === "kind" });
+  }
+
+  /* ================= ask Claude ================= */
+  var SCHEMA_HINT = [
+    "Lists and their item fields:",
+    "components: {name, kind(ui|hook|service|api|store|db|job|external|config), parent?(component id), file, change(new|modify|existing), responsibility, inputs[], outputs[], status}",
+    "logic: {name, kind(rule|validation|calculation|flow|permission), description, steps[], owner(component id)}",
+    "machines: {name, owner, initial, states[{id,name,description,final?}], transitions[{from,to,event,guard?}]}",
+    "useCases: {title, kind(happy|alternate|edge|error), actor, trigger, steps[], outcome, touches[ids]}",
+    "data: {name, kind(entity|dto|event|config), change, persistence, fields[{name,type,required,notes}]}",
+    "concerns: {area(errors|security|permissions|performance|accessibility|i18n|observability|analytics|migration|testing|compatibility), description}",
+    "gaps: {area(components|logic|states|useCases|data|concerns), severity(blocker|major|minor), question, why, suggestion, options[]}",
+    "buildPlan: {title, items[ids], notes}",
+    "Every item may have relates[ids]."
+  ].join("\n");
+  function focusLabel(key) {
+    if (key === "root") return "the whole feature map";
+    if (key.indexOf("area:") === 0) { var a = AREAS.filter(function (x) { return "area:" + x.key === key; })[0]; return "the " + a.label + " branch (list \"" + a.list + "\")"; }
+    var f = find(key); return f ? "item " + key + " (" + labelOf(f.item) + ") in list \"" + f.list + "\"" : key;
+  }
+  function quickAsks(key) {
+    if (key === "root") return ["What's missing from this map?", "Which inferred items are risky?", "Is the build plan in the right order?"];
+    if (key.indexOf("area:") === 0) return ["What's missing in this branch?", "What can be cut or merged?"];
+    var f = find(key); if (!f) return [];
+    if (f.list === "gaps") return ["Which option do you recommend and why?", "What does each option change in the map?"];
+    if (f.list === "components") return ["What's missing here?", "Should this be split up?", "Which states and errors does it need?"];
+    if (f.list === "useCases") return ["What edge cases does this miss?", "Write the failure path"];
+    return ["What's missing here?", "Challenge this", "What edge cases apply?"];
+  }
+  function askPanel(key) {
+    if (sampleState === "off") return '<div class="ask"><h3>Ask Claude</h3><p class="small">Asking Claude isn\'t available in this view. Open the map on claude.ai while signed in, or make the change yourself and tell Claude Code.</p></div>';
+    var th = THREADS[key] || [];
+    return '<div class="ask edit-only"><h3>Ask Claude about ' + esc(key === "root" ? "this feature" : key.indexOf("area:") === 0 ? focusLabel(key).replace(/ \(list.*$/, "") : key) + '</h3>' +
+      th.map(function (t, i) { return turnHTML(key, t, i); }).join("") +
+      '<div class="quick">' + quickAsks(key).map(function (q) { return '<button type="button" class="chip" data-quick="' + esc(q) + '">' + esc(q) + "</button>"; }).join("") + "</div>" +
+      '<textarea id="askbox" placeholder="Ask, or tell Claude how you want this changed"></textarea>' +
+      '<div style="display:flex;gap:6px"><button type="button" class="btn primary" data-act="ask">Ask</button>' + (th.some(function (t) { return t.pending; }) ? '<button type="button" class="btn" data-act="stop">Stop</button>' : "") + "</div>" +
+      '<p class="small">Uses your Claude account. Suggested changes wait for your OK.</p></div>';
+  }
+  function turnHTML(key, t, i) {
+    var props = (t.changes || []).map(function (c, j) {
+      var label = c.op === "add" ? (c.list + ": " + labelOf(c.item || {})) : c.op === "update" ? (c.id + ": " + Object.keys(c.fields || {}).join(", ")) : (c.id + (find(c.id) ? " · " + labelOf(find(c.id).item) : ""));
+      var done = t.applied && t.applied[j];
+      return '<label class="prop"><input type="checkbox" data-pick="' + i + ":" + j + '"' + (done ? " disabled checked" : (t.picked && t.picked[j] === false ? "" : " checked")) + '><div><span class="op ' + esc(c.op) + '">' + esc(c.op) + (done ? " · applied" : "") + "</span> " + esc(label) + (c.why ? '<div class="why">' + esc(c.why) + "</div>" : "") + "</div></label>";
+    }).join("");
+    var pending = (t.changes || []).some(function (c, j) { return !(t.applied && t.applied[j]); });
+    return '<div class="turn"><div class="q">' + esc(t.q) + '</div><div class="a' + (t.pending && !t.a ? " thinking" : "") + '">' + esc(t.a || (t.pending ? "Thinking…" : "")) + "</div>" +
+      (t.err ? '<div class="small" style="color:var(--gap)">' + esc(t.err) + "</div>" : "") +
+      (props ? '<div class="props">' + props + "</div>" + (pending ? '<div><button type="button" class="btn sm primary" data-apply="' + i + '">Apply selected</button></div>' : "") : "") + "</div>";
+  }
+  var askCtl = null;
+  var SAMPLE_ERR = { not_granted: "You didn't allow this page to use Claude.", rate_limited: "Too many requests right now. Try again in a minute.", session_expired: "Sign in to claude.ai again.", refused: "Claude declined that. Try rephrasing.", invalid_json: "Claude's answer wasn't in the expected format. Try again.", prompt_too_large: "The map is too large to send in one question.", sampling_disabled: "Claude isn't available for this account." };
+  function ask(question) {
+    if (!sampleFn || !question.trim()) return;
+    var key = sel || "root";
+    var th = THREADS[key] = THREADS[key] || [];
+    var turn = { q: question.trim(), a: "", pending: true, changes: [], applied: {} };
+    th.push(turn); renderInspector();
+    var history = th.slice(-4, -1).map(function (t) { return "Q: " + t.q + "\nA: " + (t.a || ""); }).join("\n\n");
+    var mapForPrompt = clone(M); delete mapForPrompt.changelog;
+    var prompt = [
+      "You help a developer shape a feature map before it is built. They want the map to be exactly how they intend the feature to work, so be concrete, brief and opinionated, and never pad.",
+      "The developer is looking at " + focusLabel(key) + ".",
+      "Answer their message in \"reply\" (plain text, at most 120 words; no markdown headings).",
+      "If changes to the map would help, propose them in \"changes\" (at most 8). Each change is one of:",
+      '{"op":"add","list":"<list>","item":{...fields, no id},"why":"..."}',
+      '{"op":"update","id":"<existing id>","fields":{...only changed fields},"why":"..."}',
+      '{"op":"remove","id":"<existing id>","why":"..."}',
+      "Reference existing ids in parent/owner/touches/relates/items. If something needs the developer's decision, add a gaps item instead of deciding.",
+      "Reply with only JSON: {\"reply\": string, \"changes\": [...]}",
+      "", SCHEMA_HINT, "",
+      "Feature map JSON:", JSON.stringify(mapForPrompt),
+      history ? "\nEarlier in this conversation:\n" + history : "",
+      "\nDeveloper's message: " + turn.q
+    ].join("\n");
+    askCtl = new AbortController();
+    var ctl = askCtl;
+    sampleFn.json(prompt, { signal: ctl.signal }).then(function (res) {
+      turn.pending = false;
+      turn.a = res && typeof res.reply === "string" ? res.reply : "(No reply text.)";
+      turn.changes = Array.isArray(res && res.changes) ? res.changes.filter(function (c) { return c && (c.op === "add" ? AREA_BY_LIST[c.list] && c.item : (c.op === "update" || c.op === "remove") && find(c.id)); }).slice(0, 12) : [];
+      M.changelog.push({ at: new Date().toISOString(), rev: M.feature.rev, by: "user", change: "Asked Claude about " + (key === "root" ? "the map" : key) + ": " + turn.q.slice(0, 160) });
+      if (sel === key || (!sel && key === "root")) renderInspector();
+    }, function (e) {
+      turn.pending = false;
+      if (e && e.code === "cancelled") turn.err = "Stopped.";
+      else if (e && (e.code === "not_granted" || e.code === "sampling_disabled" || e.code === "capability_disabled" || e.code === "not_declared")) { turn.err = SAMPLE_ERR[e.code] || "Claude isn't available here."; }
+      else turn.err = (e && SAMPLE_ERR[e.code]) || "Something went wrong reaching Claude. Try again.";
+      if (e && e.text && !turn.a) turn.a = "";
+      if (sel === key || (!sel && key === "root")) renderInspector();
+    });
+  }
+  function applyProposals(key, i) {
+    var t = (THREADS[key] || [])[i]; if (!t) return;
+    var picks = t.changes.map(function (c, j) { return !(t.applied[j]) && (!t.picked || t.picked[j] !== false); });
+    if (!picks.some(Boolean)) return;
+    var removed = [];
+    commit("Applied Claude's suggestion (" + (key === "root" ? "map" : key) + "): " + t.q.slice(0, 120), function (m) {
+      t.changes.forEach(function (c, j) {
+        if (!picks[j]) return;
+        if (c.op === "add") {
+          var a = AREA_BY_LIST[c.list]; var it = clone(c.item); it.id = nextId(a.prefix);
+          if (c.list !== "gaps") it.origin = "decided"; else it.resolution = null;
+          if (c.list === "components" && !it.status) it.status = "todo";
+          m[c.list].push(it);
+        } else if (c.op === "update") {
+          var f = find(c.id); if (!f) return; var fields = clone(c.fields || {}); delete fields.id;
+          Object.assign(f.item, fields); if (f.list !== "gaps" && f.item.origin === "inferred") f.item.origin = "decided";
+        } else if (c.op === "remove") { removed.push(c.id); }
+        t.applied[j] = true;
+      });
+    });
+    removed.forEach(function (id) { if (find(id)) deleteBranch(id); });
+    renderAll(true);
+    toast("Applied", true);
+  }
+
+  /* ================= render all ================= */
+  function renderAll(withInspector) {
+    renderBar();
+    var stage = document.getElementById("stage");
+    var sx = stage.querySelector(".mm-wrap") ? stage.querySelector(".mm-wrap").scrollLeft : 0;
+    stage.innerHTML = view === "map" ? renderMap() : renderDetails();
+    var w = stage.querySelector(".mm-wrap"); if (w) w.scrollLeft = sx;
+    stage.classList.toggle("filtered", filter !== "all");
+    // selection highlight
+    var rel = sel && sel !== "root" && sel.indexOf("area:") !== 0 ? relations(sel) : [];
+    stage.classList.toggle("dim", !!(sel && find(sel)) && filter === "all");
+    stage.querySelectorAll("[data-sel]").forEach(function (el) {
+      var s = el.getAttribute("data-sel");
+      if (el.classList.contains("ref")) return;
+      el.classList.toggle("sel", s === sel); el.classList.toggle("rel", rel.indexOf(s) >= 0);
+    });
+    if (withInspector) renderInspector();
+    else { // refresh header label only
+      var h2 = document.querySelector("#inspector .insp-head h2"); var f = sel && find(sel);
+      if (h2 && f) h2.textContent = labelOf(f.item); else if (h2 && sel === "root") h2.textContent = M.feature.name || "Untitled";
+    }
+  }
+  function select(s, scroll) {
+    sel = s; renderAll(true);
+    if (scroll) { var t = document.querySelector('#stage [data-sel="' + CSS.escape(s) + '"]:not(.ref)'); if (t) t.scrollIntoView({ block: "center", inline: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+  }
+
+  /* ================= toast ================= */
+  var toastTimer;
+  function toast(msg, withUndo) {
+    var t = document.getElementById("toast");
+    t.innerHTML = "<span>" + esc(msg) + "</span>" + (withUndo && canWrite ? '<button type="button" data-act="undo">Undo</button>' : "");
+    t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 5000);
+  }
+
+  /* ================= events ================= */
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    var tog = t.closest("[data-tog]");
+    if (tog) { e.stopPropagation(); var k = tog.getAttribute("data-tog"); collapsed[k] = !collapsed[k]; renderAll(false); return; }
+    var fb = t.closest("[data-filter]"); if (fb) { filter = fb.getAttribute("data-filter"); renderAll(false); return; }
+    var ad = t.closest("[data-add]"); if (ad) { addItem(ad.getAttribute("data-add")); return; }
+    var qa = t.closest("[data-quick]"); if (qa) { ask(qa.getAttribute("data-quick")); return; }
+    var an = t.closest("[data-answer]"); if (an) { var g = find(sel); if (g) { var v = an.getAttribute("data-answer"); commit("Answered " + g.item.id + ": " + v, function () { find(sel).item.resolution = v; }); toast("Answered " + g.item.id, true); } return; }
+    var ap = t.closest("[data-apply]"); if (ap) { applyProposals(sel || "root", +ap.getAttribute("data-apply")); return; }
+    var act = t.closest("[data-act]");
+    if (act) {
+      var a = act.getAttribute("data-act");
+      if (a === "undo") { document.getElementById("toast").hidden = true; undo(); }
+      else if (a === "close") { sel = null; renderAll(true); }
+      else if (a === "delete") deleteBranch(sel);
+      else if (a === "confirm") { var f = find(sel); if (f) { commit("Confirmed " + sel, function () { find(sel).item.origin = "decided"; }); toast("Confirmed " + sel, true); } }
+      else if (a === "addchild") addItem("components", sel);
+      else if (a === "up" || a === "down") { var fp = find(sel); if (fp) { var i = fp.index, j = a === "up" ? i - 1 : i + 1; if (j >= 0 && j < M.buildPlan.length) commit("Moved " + sel + " " + a, function (m) { var x = m.buildPlan.splice(i, 1)[0]; m.buildPlan.splice(j, 0, x); }); } }
+      else if (a === "approve") { var cv = coverage(); if (cv.blockers) { toast("Answer the " + cv.blockers + " blocking question" + (cv.blockers > 1 ? "s" : "") + " first"); return; } commit("Approved the map for build", function (m) { m.feature.phase = "approved"; }); toast("Approved. Tell Claude Code to build it.", true); }
+      else if (a === "expand") { collapsed = {}; renderAll(false); }
+      else if (a === "collapse") { collapsed = {}; AREAS.forEach(function (x) { collapsed["area:" + x.key] = true; }); renderAll(false); }
+      else if (a === "ask") { var box = document.getElementById("askbox"); if (box && box.value.trim()) ask(box.value); }
+      else if (a === "stop") { if (askCtl) askCtl.abort(); }
+      return;
+    }
+    var s = t.closest("[data-sel]");
+    if (s && !t.closest("input, textarea, select, label")) {
+      var id = s.getAttribute("data-sel");
+      if (s.classList.contains("ref")) { select(id, true); return; }
+      if (t.closest("#stage")) select(id === sel && view === "details" ? null : id, false);
+    }
+  });
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.matches("[data-pick]")) { var p = t.getAttribute("data-pick").split(":"); var th = (THREADS[sel || "root"] || [])[+p[0]]; if (th) { th.picked = th.picked || {}; th.picked[+p[1]] = t.checked; } return; }
+    if (t.matches("#inspector [data-f]")) applyField(t.getAttribute("data-f"), t.value);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.target.id === "askbox" && e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ask(e.target.value); return; }
+    if (e.target.closest && e.target.closest("input, textarea, select")) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+    else if (e.key === "Escape" && sel) { sel = null; renderAll(true); }
+    else if ((e.key === "Delete" || e.key === "Backspace") && sel && find(sel) && canWrite) { e.preventDefault(); deleteBranch(sel); }
+  });
+  document.getElementById("undo").addEventListener("click", undo);
+  window.addEventListener("hashchange", function () { view = location.hash === "#details" ? "details" : "map"; renderAll(false); });
+  window.addEventListener("resize", function () { document.documentElement.style.setProperty("--barh", document.getElementById("bar").offsetHeight + "px"); });
+
+  /* ================= boot ================= */
+  renderAll(true);
+  setSave("local", "Connecting…");
+  if (window.claude && typeof window.claude.use === "function") {
+    window.claude.use("db").then(function (d) {
+      if (!d) { setSave("local", "Edits stay in this tab (storage unavailable)"); return; }
+      db = d; docRef = db.doc("maps/current");
+      var loadTimer = setTimeout(function () { if (saveState === "local") setSave("error", "Can't reach storage yet"); }, 10000);
+      docRef.onSnapshot(function (snap) {
+        if (!snap.metadata.fromCache) clearTimeout(loadTimer);
+        if (snap.metadata.hasPendingWrites) return;
+        var data = snap.exists ? snap.data() : null;
+        if (data && data.map && data.map.feature && (data.map.feature.rev || 0) > (M.feature.rev || 0)) {
+          M = normalize(clone(data.map));
+          if (sel && sel !== "root" && sel.indexOf("area:") !== 0 && !find(sel)) sel = null;
+          var focused = document.activeElement && document.activeElement.closest && document.activeElement.closest("#inspector");
+          renderAll(!focused);
+        }
+        if (saveState === "local" || saveState === "error") setSave("saved", data ? "Saved · rev " + (data.rev || M.feature.rev) : "Ready · edits save automatically");
+      }, function (e) { clearTimeout(loadTimer); setSave("error", e && e.code === "revoked" ? "Storage access ended" : "Live updates stopped. Reload to reconnect."); });
+    });
+    window.claude.use("sample").then(function (s) { sampleFn = s; sampleState = s ? "on" : "off"; renderInspector(); });
+  } else { setSave("local", "Preview: edits aren't saved"); sampleState = "off"; renderInspector(); }
+})();
+</script>
