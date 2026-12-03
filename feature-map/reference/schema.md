@@ -7,6 +7,7 @@ Every **id** is unique across the whole file. Use these prefixes so ids read at 
 
 | Prefix | Section            | Example |
 |--------|--------------------|---------|
+| `S`    | journey steps      | `S3`    |
 | `C`    | components         | `C4`    |
 | `L`    | logic              | `L2`    |
 | `M`    | state machines     | `M1`    |
@@ -50,10 +51,54 @@ Never mark something `stated` to make the score look better. The score is only u
     "updated": "2026-11-30",
     "artifactUrl": "https://claude.ai/artifact/…"          // filled after first publish
   },
+  "actors": [], "steps": [],
   "components": [], "logic": [], "machines": [], "uiStates": [],
   "useCases": [], "data": [], "concerns": [], "gaps": [], "buildPlan": []
 }
 ```
+
+## The journey comes first
+
+The app opens on the **journey**: the feature drawn the way people experience it, one lane per actor, steps in
+time order, and every alternate path, edge case, error and open question hanging off the step where it happens.
+That is the view the user thinks with. Components, logic, data and states are the layers *behind* each step.
+
+So write `actors` and `steps` first, then everything else, and tie the rest back to steps:
+
+- every happy-path use case lists its `path` of steps;
+- every alternate, edge and error use case, and every gap, names the step where it branches off in `atStep`;
+- every step lists what it `touches`: the components, logic, data, machines and concerns behind it.
+
+A map without `actors` and `steps` still renders, but opens on the Structure view, and the user loses the
+walkthrough. Older maps can be upgraded by adding the two lists and the `path` / `atStep` links.
+
+### actors[]
+Who or what acts in the feature. Keep it to the real lanes: usually 2–4.
+
+```jsonc
+{ "id": "admin", "name": "Workspace admin" }      // ids are short lowercase words, not prefixed
+```
+
+Add a `system` actor for anything that happens without a person: jobs, timers, webhooks, emails arriving.
+
+### steps[]
+One moment in the journey: what an actor does or experiences. Write it from the actor's side, not the code's.
+
+```jsonc
+{
+  "id": "S3", "actor": "admin",
+  "name": "Sends the invitations",               // short, verb first, as the actor would say it
+  "description": "Clicks Send. Each address gets an email with a link.",
+  "next": ["S4", "S5"],                          // the steps that follow; may cross lanes (admin sends → invitee gets email)
+  "touches": ["C5", "C6", "L2", "D1"],           // what's behind this step: components, logic, data, machines, concerns
+  "origin": "stated", "notes": ""
+}
+```
+
+Rules of thumb:
+- The happy path of each actor is a chain of `next` links. Branches are not steps: they are use cases with `atStep`.
+- 4–10 steps per actor. More usually means you're describing code, not experience.
+- A step's `touches` drive the "behind this step" panel, so list the screen (UI component) first.
 
 ### components[]
 UI pieces, hooks, services, API routes, stores, jobs, external services — anything that will be a unit of code.
@@ -132,6 +177,8 @@ Who does what and what happens. Cover the happy path, then alternates, edge case
   "steps": ["…", "…"],
   "outcome": "Both receive an email; they show as Pending.",
   "touches": ["C3", "C5", "L1"],          // components/logic involved
+  "path": ["S1", "S2", "S3"],             // happy paths: the steps walked, in order
+  "atStep": "S6",                         // alternate / edge / error: the step where this branches off
   "origin": "stated", "status": "todo",
   "test": "e2e/invite.spec.ts › invites two teammates"   // filled during build
 }
@@ -173,6 +220,11 @@ Things the request did not settle and Claude should not decide alone. **This is 
   "why": "Changes the accept flow and the email copy; wrong choice creates duplicate users.",
   "suggestion": "Skip signup and add them on login.",   // Claude's recommended default
   "options": ["Skip signup, join on login", "Force a new account"],
+  "effects": {                // optional but valuable: what each option changes, shown before the user picks
+    "Skip signup, join on login": "U3 kept; L4 step 3 adds the membership for a signed-in user.",
+    "Force a new account": "C8 must accept an existing email; creates two users with one address."
+  },
+  "atStep": "S6",             // the step where the question comes up
   "relates": ["U4", "C7"],
   "resolution": null          // set to the answer once decided
 }
@@ -194,8 +246,8 @@ Ordered steps. Each step should be shippable/testable on its own where possible,
 
 ## How the score is computed
 
-The artifact counts every item (components, logic, machine states and transitions, mapped UI state cells,
-use cases, data entities, concerns) plus every **open** gap, per area:
+The artifact counts every item (journey steps, components, logic, machine states and transitions, mapped UI
+state cells, use cases, data entities, concerns) plus every **open** gap, per area:
 
 - **Covered by your request** = `stated / total` — the headline number.
 - **Inferred** — what Claude filled in; the user should skim these.

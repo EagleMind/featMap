@@ -12,7 +12,7 @@ import { resolve } from "node:path";
 
 const [, , cmd, a, b] = process.argv;
 const read = (p) => JSON.parse(readFileSync(resolve(p), "utf8"));
-const LISTS = ["components", "logic", "machines", "useCases", "data", "concerns", "gaps", "buildPlan"];
+const LISTS = ["steps", "components", "logic", "machines", "useCases", "data", "concerns", "gaps", "buildPlan"];
 // Key-order-independent JSON, so the database's key ordering doesn't read as a change.
 const stable = (v) => Array.isArray(v) ? "[" + v.map(stable).join(",") + "]"
   : v && typeof v === "object" ? "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + stable(v[k])).join(",") + "}"
@@ -45,18 +45,19 @@ if (cmd === "pack" && a && b) {
     const removed = [...A.keys()].filter((k) => !B.has(k));
     const changed = [...B.keys()].filter((k) => A.has(k) && stable(A.get(k).it) !== stable(B.get(k).it));
     if (old.feature?.phase !== map.feature?.phase) out.push(`Phase: ${old.feature?.phase} -> ${map.feature?.phase}`);
+    if (stable(old.actors ?? []) !== stable(map.actors ?? [])) out.push("Actors: " + (map.actors ?? []).map((x) => `${x.id} (${x.name})`).join(", "));
     if (added.length) out.push("Added:\n" + added.map((k) => `  + ${k} ${label(B.get(k).it)} (${B.get(k).l})`).join("\n"));
     if (removed.length) out.push("Removed:\n" + removed.map((k) => `  - ${k} ${label(A.get(k).it)} (${A.get(k).l})`).join("\n"));
     if (changed.length) out.push("Changed:\n" + changed.map((k) => {
       const x = A.get(k).it, y = B.get(k).it;
       const keys = [...new Set([...Object.keys(x), ...Object.keys(y)])].filter((f) => stable(x[f]) !== stable(y[f]));
-      const detail = keys.map((f) => f === "resolution" ? `answered: ${y.resolution}` : f === "origin" ? `origin ${x.origin}->${y.origin}` : f === "notes" ? `note: ${y.notes}` : f).join("; ");
+      const detail = keys.map((f) => f === "resolution" ? `answered: ${y.resolution}` : f === "origin" ? `origin ${x.origin}->${y.origin}` : f === "notes" ? `note: ${y.notes}` : f === "atStep" ? `moved to step ${y.atStep}` : f).join("; ");
       return `  ~ ${k} ${label(y)}: ${detail}`;
     }).join("\n"));
     const log = (map.changelog ?? []).filter((e) => (e.rev ?? 0) > oldRev);
     if (log.length) out.push("App changelog since repo copy:\n" + log.map((e) => `  [${e.rev}] ${e.change}`).join("\n"));
     const open = (map.gaps ?? []).filter((g) => !g.resolution);
-    out.push(`Open questions: ${open.length}` + (open.length ? "\n" + open.map((g) => `  ? ${g.id} [${g.severity}] ${g.question}`).join("\n") : ""));
+    out.push(`Open questions: ${open.length}` + (open.length ? "\n" + open.map((g) => `  ? ${g.id} [${g.severity}]${g.atStep ? " at " + g.atStep : ""} ${g.question}`).join("\n") : ""));
     writeFileSync(resolve(b), JSON.stringify(map, null, 2) + "\n");
     out.push(`Wrote ${b}`);
   }

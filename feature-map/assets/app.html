@@ -237,6 +237,147 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 40; background: var(--ink); color: var(--surface); border-radius: 8px; padding: 8px 10px 8px 14px; display: flex; gap: 12px; align-items: center; font-size: 13.5px; max-width: calc(100% - 32px); box-shadow: 0 8px 28px rgba(0,0,0,.25); }
 .toast button { background: transparent; border: 1px solid color-mix(in srgb, var(--surface) 40%, transparent); color: var(--surface); border-radius: 6px; padding: 2px 10px; cursor: pointer; }
 
+/* ---------- journey ---------- */
+.jbar { display: grid; gap: 8px; margin-bottom: 16px; }
+.jbar-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.jbar .lbl { font-size: 13px; color: var(--muted); font-weight: 600; }
+.jbar .spacer { flex: 1; }
+.scens { display: grid; gap: 6px; }
+.sgrp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sg { font-size: 12px; color: var(--muted); font-weight: 600; min-width: 84px; }
+.scen { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px 4px 10px; font-size: 13px; cursor: pointer; }
+.scen:hover { border-color: var(--accent); color: var(--accent); }
+.scen.on { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.scen .ok { color: var(--stated); font-weight: 700; }
+.scen.on .ok { color: inherit; }
+.jw { padding-bottom: 12px; }
+.jw.wide { overflow-x: auto; }
+.jgrid { display: grid; }
+.jlane-bg { grid-row: 1 / -1; z-index: 0; }
+.jlane-bg.alt { background: color-mix(in srgb, var(--sunk) 55%, transparent); border-radius: 12px; }
+.jlane-h { position: sticky; top: var(--barh, 100px); z-index: 4; grid-row: 1; padding: 10px 18px 8px; font-weight: 650; font-size: 13.5px; background: var(--bg); border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 8px; }
+.jlane-h.alt { background: color-mix(in srgb, var(--sunk) 55%, var(--bg)); }
+.jw.wide .jlane-h { position: static; }
+.jlane-h small { color: var(--muted); font-weight: 500; font-size: 12px; }
+.jlines { grid-row: 1 / -1; grid-column: 1 / -1; z-index: 1; pointer-events: none; overflow: visible; }
+.jlines path { fill: none; stroke: color-mix(in srgb, var(--muted) 45%, transparent); stroke-width: 1.4; transition: opacity .15s; }
+.jlines path.on { stroke: var(--accent); stroke-width: 2.4; }
+.jlines .ah { fill: color-mix(in srgb, var(--muted) 45%, transparent); stroke: none; }
+.jlines .ah-on { fill: var(--accent); stroke: none; }
+.focusing .jlines path:not(.on) { opacity: .35; }
+.jcell { display: grid; gap: 18px; align-content: start; padding: 14px 18px 16px; z-index: 2; min-width: 0; }
+.jgroup { display: grid; gap: 6px; max-width: 360px; }
+.jstep { display: grid; width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); transition: opacity .15s, box-shadow .15s, border-color .15s; box-shadow: 0 1px 2px rgba(20, 28, 39, .05); overflow: hidden; }
+.jstep:hover { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+.jhead { all: unset; box-sizing: border-box; display: grid; gap: 4px; width: 100%; padding: 11px 13px 10px; cursor: pointer; }
+.jhead:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
+.jfoot { display: grid; gap: 10px; padding: 9px 10px 10px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--sunk) 45%, var(--surface)); }
+.jsec { display: grid; gap: 4px; }
+.jsec-h { font-size: 11.5px; font-weight: 650; color: var(--muted); padding: 0 4px; }
+.jsec-h.q { color: var(--gap); }
+.jfoot .fork { padding: 5px 6px; }
+.jfoot .fork.f-gap { border: 0; background: color-mix(in srgb, var(--gap) 8%, var(--surface)); }
+.fork .kw { color: var(--muted); font-weight: 600; margin-right: 2px; }
+.fork.f-error .kw { color: var(--gap); }
+.jintro { font-size: 13px; color: var(--muted); margin: 0; max-width: 90ch; }
+.jintro b { color: var(--ink); font-weight: 600; }
+.jintro .sw { display: inline-block; width: 16px; height: 11px; border-radius: 3px; border: 1px solid var(--line); background: var(--surface); vertical-align: -1px; margin-right: 3px; }
+.jintro .sw.inf { border: 1px dashed var(--inferred); }
+.jintro .sw.dec { border-color: var(--decided); }
+.jstep .top { display: flex; align-items: flex-start; gap: 8px; }
+.jstep .top b { flex: 1; min-width: 0; }
+.jstep .top .id { font-size: 10.5px; padding-top: 3px; }
+.jstep .ja { display: none; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.jstep b { font-size: 14.5px; font-weight: 650; line-height: 1.3; }
+.jstep .jd { font-size: 12.5px; color: var(--muted); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.jstep .jl { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.jstep .jl span { font-size: 11px; color: var(--muted); background: var(--sunk); border-radius: 999px; padding: 0 8px; line-height: 18px; }
+.jstep.n-inferred { border-style: dashed; border-color: color-mix(in srgb, var(--inferred) 65%, var(--line)); }
+.jstep.n-decided { border-color: color-mix(in srgb, var(--decided) 60%, var(--line)); }
+.jforks { display: grid; gap: 4px; margin-left: 16px; padding-left: 10px; border-left: 1px solid var(--line); }
+.fork { display: flex; gap: 8px; align-items: flex-start; width: 100%; text-align: left; border: 1px solid transparent; background: transparent; border-radius: 7px; padding: 4px 8px; font-size: 12.5px; line-height: 1.4; cursor: pointer; transition: opacity .15s, box-shadow .15s; color: var(--ink); }
+.fork:hover { background: var(--surface); border-color: var(--line); }
+.fork .mk { flex: none; width: 9px; height: 9px; margin-top: 4px; }
+.fork .ft { min-width: 0; }
+.fork .fa { display: block; color: var(--decided); }
+.fork.f-gap { background: var(--surface); border-color: color-mix(in srgb, var(--gap) 45%, var(--line)); }
+.fork.f-gap .mk, .mk.k-gap { transform: rotate(45deg); background: repeating-linear-gradient(45deg, var(--gap) 0 2px, transparent 2px 4px); border: 1.5px solid var(--gap); }
+.fork.f-gap .tag { color: var(--gap); font-weight: 700; margin-right: 4px; }
+.fork.f-res .mk, .mk.k-res { transform: rotate(45deg); background: var(--decided); }
+.fork.f-alternate .mk, .mk.k-alternate { border-radius: 50%; border: 2px solid var(--accent); }
+.fork.f-edge .mk, .mk.k-edge { border-radius: 2px; border: 2px solid var(--inferred); }
+.fork.f-error .mk, .mk.k-error { background: var(--gap); clip-path: polygon(50% 0, 100% 100%, 0 100%); width: 10px; height: 10px; }
+.fork.f-happy .mk, .mk.k-happy { border-radius: 50%; background: var(--stated); }
+.fork.walked .ft::after { content: " ✓"; color: var(--stated); font-weight: 700; }
+.forksum { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; border: 0; background: none; padding: 3px 8px; font-size: 12px; color: var(--muted); cursor: pointer; border-radius: 6px; text-align: left; }
+.forksum:hover { color: var(--accent); background: var(--surface); }
+.forksum .k { display: inline-flex; align-items: center; gap: 5px; }
+.forksum .mk { display: inline-block; width: 8px; height: 8px; }
+.forksum .mk.k-error { width: 9px; height: 9px; }
+.forksum .more { font-weight: 600; }
+.jkey { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--muted); margin-top: 14px; }
+.jkey > span { display: inline-flex; align-items: center; gap: 6px; }
+.jkey .sw { width: 18px; height: 12px; border-radius: 3px; border: 1px solid var(--line); background: var(--surface); }
+.jkey .sw.inf { border: 1px dashed var(--inferred); }
+.jkey .sw.dec { border-color: var(--decided); }
+.jkey .mk { display: inline-block; width: 9px; height: 9px; }
+.jloose { margin-top: 22px; display: grid; gap: 8px; }
+.jloose h3 { font-size: 14px; font-weight: 650; }
+.jloose .forks { display: flex; flex-wrap: wrap; gap: 6px; }
+.jloose .fork { width: auto; max-width: 340px; background: var(--surface); border-color: var(--line); }
+/* one signal at a time: focus (selection or a walk) dims the rest; filters only apply when nothing is focused */
+.focusing .jstep:not(.sel):not(.rel):not(.onpath), .focusing .fork:not(.sel):not(.rel):not(.now), .focusing .forksum { opacity: .32; }
+.filtered:not(.focusing) .jstep.nomatch, .filtered:not(.focusing) .fork.nomatch { opacity: .25; }
+.jstep.sel, .fork.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 4px 14px color-mix(in srgb, var(--accent) 18%, transparent); }
+.fork.sel { background: var(--surface); }
+.jhead.sel, .jhead.rel { box-shadow: none; }
+.jstep.onpath { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.jstep.now, .fork.now { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 6px 18px color-mix(in srgb, var(--accent) 22%, transparent); opacity: 1; }
+.fork.now { background: var(--surface); }
+.player { position: sticky; bottom: 14px; z-index: 6; margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px 10px 16px; background: var(--ink); color: var(--surface); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .22); }
+.player .pt { flex: 1; min-width: 180px; font-size: 13.5px; }
+.player .pt small { display: block; opacity: .7; font-size: 12px; }
+.player .btn { background: transparent; color: var(--surface); border-color: color-mix(in srgb, var(--surface) 35%, transparent); }
+.player .btn:hover { color: var(--surface); border-color: var(--surface); }
+.player .btn.primary { background: var(--surface); color: var(--ink); border-color: var(--surface); }
+.player .btn:disabled { opacity: .35; }
+.behind { display: grid; gap: 10px; }
+.behind h4 { margin: 0; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.behind .bi { display: grid; gap: 3px; font-size: 13px; }
+.behind .uis { display: grid; gap: 2px; font-size: 12.5px; color: var(--muted); padding-left: 8px; border-left: 2px solid var(--line); }
+.behind .uis b { color: var(--ink); font-weight: 600; }
+.play { display: grid; gap: 12px; }
+.play ol { margin: 0; padding-left: 20px; display: grid; gap: 2px; font-size: 13.5px; }
+.play ol li button { all: unset; cursor: pointer; }
+.play ol li button:focus-visible { outline: 2px solid var(--accent); }
+.play ol li.cur { font-weight: 650; color: var(--accent); }
+.play ol li.past { color: var(--muted); }
+.play .now-box { display: grid; gap: 6px; padding: 12px; border-radius: var(--radius); background: var(--sunk); }
+.play .now-box .who { font-size: 12px; color: var(--muted); font-weight: 600; }
+.play .now-box h3 { font-size: 16px; }
+.play .instead { display: grid; gap: 6px; padding: 12px; border-radius: var(--radius); border: 1.5px solid var(--accent); }
+.play .nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.effect { display: grid; gap: 3px; }
+.effect .btn { white-space: normal; text-align: left; max-width: 100%; }
+.inspector { overflow-x: hidden; }
+.insp, .insp-head h2 { min-width: 0; overflow-wrap: anywhere; }
+.jstep.now, .fork.now { scroll-margin-bottom: 110px; scroll-margin-top: calc(var(--barh, 100px) + 60px); }
+.effect .small { padding-left: 2px; }
+
+@media (max-width: 760px) {
+  .jgrid { display: flex; flex-direction: column; min-width: 0; }
+  .jlane-bg, .jlane-h, .jlines { display: none; }
+  .jgroup { max-width: none; }
+  .bar { position: static; }
+  .filters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 10px; }
+  .filters .chip { flex: none; }
+  .sgrp { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+  .sg { flex: none; min-width: 0; }
+  .scen { flex: none; }
+  .player { bottom: 10px; }
+  .jcell { order: var(--o); padding: 6px 0; }
+  .jstep .ja { display: inline; }
+}
 @media (max-width: 1000px) {
   .work { grid-template-columns: minmax(0, 1fr); }
   .inspector { position: fixed; left: 0; right: 0; bottom: 0; top: auto; height: auto; max-height: 72vh; z-index: 25; border-left: 0; border-top: 1px solid var(--line); box-shadow: 0 -10px 30px rgba(0,0,0,.18); border-radius: 14px 14px 0 0; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px)); }
@@ -248,7 +389,7 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
   .bar-row .c { grid-column: 2; text-align: left; }
   .row2 { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { .node, .card { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .node, .card, .jstep, .fork { transition: none; } }
 </style>
 
 <header class="bar" id="bar">
@@ -261,7 +402,7 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
     <div class="right">
       <span class="save" id="save" aria-live="polite"></span>
       <button class="btn edit-only" id="undo" type="button" disabled>Undo</button>
-      <nav class="tabs" aria-label="View"><a href="#map" id="tab-map">Map</a><a href="#details" id="tab-details">Details</a></nav>
+      <nav class="tabs" aria-label="View"><a href="#journey" id="tab-journey">Journey</a><a href="#structure" id="tab-map">Structure</a><a href="#spec" id="tab-details">Spec</a></nav>
     </div>
   </div>
   <div class="gut filters" id="filters"></div>
@@ -281,18 +422,20 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
   try { SEED = JSON.parse(document.getElementById("feature-map-data").textContent); }
   catch (e) { document.getElementById("stage").textContent = "The feature map data could not be read: " + e.message; return; }
 
-  var LISTS = ["components", "logic", "machines", "uiStates", "useCases", "data", "concerns", "gaps", "buildPlan", "changelog"];
+  var LISTS = ["steps", "components", "logic", "machines", "uiStates", "useCases", "data", "concerns", "gaps", "buildPlan", "changelog"];
   function normalize(m) {
     m = m && typeof m === "object" ? m : {};
     m.feature = m.feature || {};
     if (typeof m.feature.rev !== "number") m.feature.rev = 0;
     LISTS.forEach(function (k) { if (!Array.isArray(m[k])) m[k] = []; });
+    if (!Array.isArray(m.actors)) m.actors = [];
     return m;
   }
   var clone = function (x) { return JSON.parse(JSON.stringify(x)); };
   var M = normalize(clone(SEED));
 
   var AREAS = [
+    { key: "journey", label: "Journey", prefix: "S", list: "steps" },
     { key: "components", label: "Components", prefix: "C", list: "components" },
     { key: "logic", label: "Logic", prefix: "L", list: "logic" },
     { key: "states", label: "States", prefix: "M", list: "machines" },
@@ -303,7 +446,7 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
     { key: "build", label: "Build plan", prefix: "B", list: "buildPlan" }
   ];
   var AREA_BY_LIST = {}; AREAS.forEach(function (a) { AREA_BY_LIST[a.list] = a; });
-  var COV_AREAS = [["components", "Components"], ["logic", "Logic"], ["states", "States"], ["useCases", "Use cases"], ["data", "Data"], ["concerns", "Cross-cutting"]];
+  var COV_AREAS = [["journey", "Journey"], ["components", "Components"], ["logic", "Logic"], ["states", "States"], ["useCases", "Use cases"], ["data", "Data"], ["concerns", "Cross-cutting"]];
   var ORIGIN_LABEL = { stated: "Stated", inferred: "Inferred", decided: "Decided", gap: "Open gap", na: "n/a" };
   var KINDS = {
     components: ["ui", "hook", "service", "api", "store", "db", "job", "external", "config"],
@@ -336,7 +479,7 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
     var out = {};
     var add = function (a, b) { if (a === id && b !== id && find(b)) out[b] = 1; if (b === id && a !== id && find(a)) out[a] = 1; };
     AREAS.forEach(function (a) { M[a.list].forEach(function (it) {
-      ["parent", "owner", "touches", "relates", "items"].forEach(function (k) { arr(it[k]).forEach(function (t) { add(it.id, t); }); });
+      ["parent", "owner", "touches", "relates", "items", "next", "path", "atStep"].forEach(function (k) { arr(it[k]).forEach(function (t) { add(it.id, t); }); });
     }); });
     return Object.keys(out);
   }
@@ -350,6 +493,7 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
   function coverage() {
     var cov = {}; COV_AREAS.forEach(function (a) { cov[a[0]] = { stated: 0, inferred: 0, decided: 0, gap: 0 }; });
     var c = function (area, it) { cov[area][originOf(it)]++; };
+    M.steps.forEach(function (x) { c("journey", x); });
     M.components.forEach(function (x) { c("components", x); });
     M.logic.forEach(function (x) { c("logic", x); });
     M.machines.forEach(function (m) { arr(m.states).forEach(function (s) { c("states", s); }); arr(m.transitions).forEach(function (t) { c("states", t); }); });
@@ -368,7 +512,19 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
   }
 
   /* ================= state ================= */
-  var view = location.hash === "#details" ? "details" : "map";
+  function viewFromHash() {
+    var h = location.hash.slice(1);
+    if (h === "details" || h === "spec") return "details";
+    if (h === "map" || h === "structure") return "map";
+    if (h === "journey") return "journey";
+    return M.steps.length ? "journey" : "map";
+  }
+  var view = viewFromHash();
+  var play = null;           // {uc: use case id, i: frame index} while walking a scenario
+  var WALKED = {};
+  var walkKey = function () { return "featmap-walked:" + (M.feature.slug || M.feature.name || "map"); };
+  try { WALKED = JSON.parse(localStorage.getItem(walkKey()) || "{}") || {}; } catch (e) { WALKED = {}; }
+  function markWalked(id) { WALKED[id] = 1; try { localStorage.setItem(walkKey(), JSON.stringify(WALKED)); } catch (e) {} }
   var sel = null;           // item id, "area:<key>", or "root"
   var collapsed = {};
   var filter = "all";
@@ -429,11 +585,23 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
     var f = find(id); if (!f) return;
     var gone = [id].concat(f.list === "components" ? descendants(id) : []);
     commit("Deleted " + gone.join(", ") + " (" + labelOf(f.item) + ")", function (m) {
+      // a deleted step hands its "next" links to the steps that led into it, so the journey stays connected
+      m.steps.forEach(function (st) {
+        if (gone.indexOf(st.id) >= 0) return;
+        var nx = [];
+        arr(st.next).forEach(function (n) {
+          if (gone.indexOf(n) < 0) { if (nx.indexOf(n) < 0) nx.push(n); return; }
+          var g = m.steps.filter(function (x) { return x.id === n; })[0];
+          arr(g && g.next).forEach(function (k) { if (gone.indexOf(k) < 0 && k !== st.id && nx.indexOf(k) < 0) nx.push(k); });
+        });
+        if (Array.isArray(st.next)) st.next = nx;
+      });
       AREAS.forEach(function (a) { m[a.list] = m[a.list].filter(function (it) { return gone.indexOf(it.id) < 0; }); });
       m.uiStates = m.uiStates.filter(function (u) { return gone.indexOf(u.component) < 0; });
       AREAS.forEach(function (a) { m[a.list].forEach(function (it) {
-        ["touches", "relates", "items"].forEach(function (k) { if (Array.isArray(it[k])) it[k] = it[k].filter(function (t) { return gone.indexOf(t) < 0; }); });
+        ["touches", "relates", "items", "path"].forEach(function (k) { if (Array.isArray(it[k])) it[k] = it[k].filter(function (t) { return gone.indexOf(t) < 0; }); });
         if (gone.indexOf(it.parent) >= 0) delete it.parent;
+        if (gone.indexOf(it.atStep) >= 0) delete it.atStep;
         if (gone.indexOf(it.owner) >= 0) delete it.owner;
       }); });
     });
@@ -443,6 +611,7 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
   function blankItem(list, parent) {
     var base = { origin: "stated" };
     switch (list) {
+      case "steps": return Object.assign(base, { name: "New step", actor: (M.actors[0] || {}).id || "", description: "", next: [], touches: [] });
       case "components": return Object.assign(base, { name: "New component", kind: "ui", change: "new", responsibility: "", status: "todo" }, parent ? { parent: parent } : {});
       case "logic": return Object.assign(base, { name: "New rule", kind: "rule", description: "", status: "todo" });
       case "machines": return Object.assign(base, { name: "New state machine", initial: "idle", states: [{ id: "idle", name: "Idle", origin: "stated" }], transitions: [] });
@@ -461,6 +630,23 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
     sel = id; renderAll(true);
     var first = document.querySelector("#inspector [data-f]"); if (first) { first.focus(); if (first.select) first.select(); }
     return id;
+  }
+
+  function addStepAfter(id) {
+    var f = find(id); if (!f) return;
+    var nid = nextId("S");
+    commit("Added step " + nid + " after " + id, function (m) {
+      var cur = m.steps.filter(function (x) { return x.id === id; })[0];
+      var it = { id: nid, name: "New step", actor: cur.actor, description: "", next: arr(cur.next).slice(), touches: [], origin: "stated" };
+      cur.next = [nid];
+      m.steps.splice(m.steps.indexOf(cur) + 1, 0, it);
+    });
+    sel = nid; renderAll(true);
+    var first = document.querySelector("#inspector [data-f]"); if (first) { first.focus(); if (first.select) first.select(); }
+  }
+  function addWhatIf(stepId) {
+    var st = find(stepId); if (!st) return;
+    addItem("useCases", null, { title: "What if…", kind: "edge", actor: actorName(st.item.actor), trigger: "", atStep: stepId });
   }
 
   /* ================= rendering helpers ================= */
@@ -487,12 +673,15 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
     document.getElementById("phase").textContent = "Feature map" + (F.phase ? " · " + F.phase : "");
     document.title = (F.name || "Feature") + " map";
     var openGaps = M.gaps.filter(function (g) { return !g.resolution; }).length;
+    var sc = scenarios();
+    var walked = sc.filter(function (u) { return WALKED[u.id]; }).length;
     document.getElementById("metrics").innerHTML =
       '<span class="metric m-stated" title="Share of the map your original request covered"><b>' + c.request + '%</b> from your request</span>' +
-      '<span class="metric m-decided" title="Stated + decided by you"><b>' + c.shaped + '%</b> shaped by you</span>' +
+      (sc.length ? '<span class="metric m-decided" title="Scenarios you have walked through, step by step"><b>' + walked + "/" + sc.length + "</b> scenarios walked</span>" : '<span class="metric m-decided" title="Stated + decided by you"><b>' + c.shaped + "%</b> shaped by you</span>") +
       '<span class="metric m-inferred"><b>' + c.tot.inferred + "</b> inferred to review</span>" +
       '<span class="metric m-gap"><b>' + openGaps + "</b> open question" + (openGaps === 1 ? "" : "s") + (c.blockers ? " · " + c.blockers + " blocking" : "") + "</span>";
     document.getElementById("undo").disabled = !UNDO.length;
+    document.getElementById("tab-journey").className = view === "journey" ? "on" : "";
     document.getElementById("tab-map").className = view === "map" ? "on" : "";
     document.getElementById("tab-details").className = view === "details" ? "on" : "";
     var F2 = [["all", "Everything"], ["inferred", "Inferred, to review"], ["gap", "Open questions"], ["stated", "From your request"], ["decided", "Decided by you"]];
@@ -527,6 +716,7 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
       return itemNode(c, "components", depth < 10 && kids ? kids : "");
     };
     var areaKids = {
+      journey: M.steps.map(function (x) { return itemNode(x, "steps"); }).join(""),
       components: roots.map(function (c) { return compNode(c, 0); }).join(""),
       logic: M.logic.map(function (x) { return itemNode(x, "logic"); }).join(""),
       states: M.machines.map(function (m) {
@@ -548,7 +738,7 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
     }).join("");
     var root = nodeHTML({ sel: "root", cls: "root", label: M.feature.name || "Feature", kids: areas, collapsible: false });
     return '<div class="mm-wrap"><div class="mm">' + root + "</div></div>" +
-      '<p class="small" style="margin-top:14px">Click a node to edit it, delete its branch or ask Claude about it. Dashed = inferred by Claude, double = decided by you, hatched = open question.</p>';
+      '<p class="small" style="margin-top:14px">The feature by kind of part. Click a node to edit it, delete its branch or ask Claude about it. Dashed = inferred by Claude, double = decided by you, hatched = open question.</p>';
   }
   function sevRank(g) { return { blocker: 0, major: 1, minor: 2 }[g.severity] != null ? { blocker: 0, major: 1, minor: 2 }[g.severity] : 3; }
 
@@ -569,6 +759,19 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
       '<div class="bars">' + COV_AREAS.map(function (a) { var cv = c.cov[a[0]], t = cv.stated + cv.inferred + cv.decided + cv.gap;
         return '<div class="bar-row"><span>' + a[1] + '</span><div class="hbar">' + (t ? seg(cv, "stated", t) + seg(cv, "decided", t) + seg(cv, "inferred", t) + seg(cv, "gap", t) : "") + '</div><span class="c">' + cv.stated + "/" + t + (cv.gap ? " · " + cv.gap + "?" : "") + "</span></div>"; }).join("") +
       (M.buildPlan.length ? '<div class="bar-row"><span>Build</span><div class="hbar"><span class="b-done" style="width:' + (100 * done / M.buildPlan.length) + '%"></span></div><span class="c">' + done + "/" + M.buildPlan.length + "</span></div>" : "") + "</div></div></section>");
+
+    // journey
+    if (M.steps.length) {
+      h.push('<section id="journey-spec"><div class="sh"><h2>Journey</h2><span class="sub">' + M.steps.length + " steps · " + M.actors.length + " actors</span>" + addBtn("steps") + "</div>" +
+        laneList().map(function (ln) {
+          var list = M.steps.filter(function (x) { return (x.actor || "") === ln.id; }).sort(function (a, b) { return LAYOUT.col[a.id] - LAYOUT.col[b.id]; });
+          if (!list.length) return "";
+          return '<h3 class="group-h">' + esc(ln.name) + '</h3><div class="grid2">' + list.map(function (st) {
+            return card(st, "steps", '<div class="card-top"><span class="id">' + esc(st.id) + "</span><h3>" + esc(st.name) + '</h3><span class="spacer"></span>' + om(originOf(st)) + "</div>" +
+              (st.description ? '<p class="desc">' + esc(st.description) + "</p>" : "") + (arr(st.next).length ? '<dl class="kv"><dt>Then</dt><dd>' + arr(st.next).map(esc).join(", ") + "</dd></dl>" : "") + refs(st.touches));
+          }).join("") + "</div>";
+        }).join("") + "</section>");
+    }
 
     // questions
     var gs = M.gaps.slice().sort(function (a, b) { return (!!a.resolution - !!b.resolution) || (sevRank(a) - sevRank(b)); });
@@ -655,6 +858,264 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
     return '<div class="details">' + h.join("") + "</div>";
   }
 
+  /* ================= journey ================= */
+  var LAYOUT = { col: {} };
+  function actorName(id) { var a = M.actors.filter(function (x) { return x.id === id; })[0]; return a ? (a.name || a.id) : (id || "Unassigned"); }
+  function laneList() {
+    var lanes = M.actors.map(function (a) { return { id: a.id, name: a.name || a.id }; });
+    M.steps.forEach(function (st) { if (!lanes.some(function (l) { return l.id === (st.actor || ""); })) lanes.push({ id: st.actor || "", name: st.actor ? st.actor : "Unassigned" }); });
+    return lanes;
+  }
+  function layoutJourney() {
+    var byId = {}, indeg = {}, col = {};
+    M.steps.forEach(function (s) { byId[s.id] = s; });
+    M.steps.forEach(function (s) { arr(s.next).forEach(function (n) { if (byId[n]) indeg[n] = (indeg[n] || 0) + 1; }); });
+    M.steps.forEach(function (s) { if (!indeg[s.id]) col[s.id] = 0; });
+    for (var it = 0; it <= M.steps.length; it++) {   // longest path from the starts, bounded so loops can't spin
+      var changed = false;
+      M.steps.forEach(function (s) {
+        if (col[s.id] == null) return;
+        arr(s.next).forEach(function (n) { if (byId[n] && (col[n] == null || col[n] < col[s.id] + 1) && col[s.id] + 1 <= M.steps.length) { col[n] = col[s.id] + 1; changed = true; } });
+      });
+      if (!changed) break;
+    }
+    M.steps.forEach(function (s) { if (col[s.id] == null) col[s.id] = 0; });
+    LAYOUT = { col: col };
+    return LAYOUT;
+  }
+  var KIND_RANK = { happy: 0, alternate: 1, edge: 2, error: 3 };
+  function forksAt(stepId) {
+    var gaps = M.gaps.filter(function (g) { return g.atStep === stepId; }).sort(function (a, b) { return (!!a.resolution - !!b.resolution) || (sevRank(a) - sevRank(b)); });
+    var ucs = M.useCases.filter(function (u) { return u.atStep === stepId; }).sort(function (a, b) { return (KIND_RANK[a.kind] || 9) - (KIND_RANK[b.kind] || 9); });
+    return { gaps: gaps, ucs: ucs };
+  }
+  function stepExists(id) { return M.steps.some(function (s) { return s.id === id; }); }
+  function scenarioFrames(u) {
+    var path = arr(u.path).filter(stepExists);
+    if (!path.length && u.atStep && stepExists(u.atStep)) {
+      var base = M.useCases.filter(function (x) { return arr(x.path).indexOf(u.atStep) >= 0; })[0];
+      path = base ? base.path.slice(0, base.path.indexOf(u.atStep) + 1).filter(stepExists) : [u.atStep];
+    }
+    return path;
+  }
+  function scenarios() {
+    return M.useCases.filter(function (u) { return scenarioFrames(u).length; }).sort(function (a, b) { return (KIND_RANK[a.kind] || 9) - (KIND_RANK[b.kind] || 9); });
+  }
+  var LAYER_WORD = { components: "screen", logic: "rule", machines: "states", data: "data", concerns: "concern" };
+  function stepLayers(st) {
+    var n = {};
+    arr(st.touches).forEach(function (id) { var f = find(id); if (!f) return; var w = f.list === "components" && f.item.kind !== "ui" ? "code" : LAYER_WORD[f.list]; if (w) n[w] = (n[w] || 0) + 1; });
+    return ["screen", "code", "rule", "states", "data", "concern"].filter(function (w) { return n[w]; }).map(function (w) { return n[w] > 1 ? n[w] + " " + (w === "data" || w === "code" || w === "states" ? w : w + "s") : w; });
+  }
+  function forkHTML(it, isGap) {
+    var cls, label, sub = "", tag = "";
+    if (isGap) {
+      cls = it.resolution ? "f-res" : "f-gap";
+      label = it.question; if (it.resolution) sub = '<span class="fa">→ ' + esc(it.resolution) + "</span>";
+      if (!it.resolution && it.severity === "blocker") tag = '<span class="tag">Blocker ·</span>';
+      if (it.resolution) tag = '<span class="kw">Decided ·</span>';
+    } else {
+      cls = "f-" + (KIND_RANK[it.kind] != null ? it.kind : "edge") + (WALKED[it.id] ? " walked" : "");
+      label = it.title;
+      tag = '<span class="kw">' + ({ alternate: "Alternate", edge: "Edge case", error: "Error", happy: "Main path" }[it.kind] || "Edge case") + " ·</span>";
+    }
+    var nomatch = matches(it, isGap ? "gaps" : "useCases") ? "" : " nomatch";
+    var now = play && !isGap && play.uc === it.id && isForkFrame() ? " now" : "";
+    var kindWord = isGap ? (it.resolution ? "answered question" : "open question") : (it.kind || "edge") + (it.kind === "error" ? "" : " case");
+    return '<button type="button" class="fork ' + cls + nomatch + now + '" data-sel="' + esc(it.id) + '" title="' + esc(it.id + " · " + kindWord) + '"><span class="mk" aria-hidden="true"></span><span class="ft">' + tag + esc(label) + sub + "</span></button>";
+  }
+  var OPEN_FORKS = {}, ALL_FORKS = false;
+  function forksOpen(stepId) {
+    if (ALL_FORKS || OPEN_FORKS[stepId] || filter !== "all") return true;
+    if (sel === stepId) return true;
+    var f = sel && find(sel); if (f && (f.item.atStep === stepId)) return true;
+    if (play) { var u = find(play.uc); if (u && u.item.atStep === stepId) return true; }
+    return false;
+  }
+  function forkSummary(stepId, items) {
+    var n = {}; items.forEach(function (x) { var k = x.question ? "res" : (KIND_RANK[x.kind] != null ? x.kind : "edge"); n[k] = (n[k] || 0) + 1; });
+    var words = { alternate: ["alternate", "alternates"], edge: ["edge case", "edge cases"], error: ["error", "errors"], happy: ["path", "paths"], res: ["answered", "answered"] };
+    return '<button type="button" class="forksum" data-act="forks" data-id="' + esc(stepId) + '" aria-expanded="false" title="Show what else can happen at this step">' +
+      ["alternate", "edge", "error", "happy", "res"].filter(function (k) { return n[k]; }).map(function (k) { return '<span class="k"><span class="mk k-' + k + '" aria-hidden="true"></span>' + n[k] + " " + words[k][n[k] > 1 ? 1 : 0] + "</span>"; }).join("") +
+      '<span class="more">Show</span></button>';
+  }
+  function isForkFrame() {
+    if (!play) return false;
+    var u = find(play.uc); if (!u) return false;
+    var fr = scenarioFrames(u.item);
+    return !!u.item.atStep && play.i === fr.length - 1 && fr[play.i] === u.item.atStep;
+  }
+  function renderJourney() {
+    if (!M.steps.length) {
+      return '<div class="empty-note">This map has no journey yet: the feature laid out as the steps each person goes through, with what can happen at each one. ' +
+        'In Claude Code, say <b>"add a journey to the ' + esc(M.feature.name || "feature") + ' map"</b>, or add the first step here.</div>' +
+        '<div style="margin-top:12px"><button type="button" class="btn edit-only" data-add="steps">Add a step</button> <a class="btn" href="#structure">Open the structure view</a></div>';
+    }
+    layoutJourney();
+    var lanes = laneList(), maxCol = 0;
+    M.steps.forEach(function (s) { maxCol = Math.max(maxCol, LAYOUT.col[s.id]); });
+    var path = play ? scenarioFrames(find(play.uc).item) : [];
+    var nowStep = play ? path[play.i] : null;
+    var cells = {};
+    M.steps.forEach(function (s) {
+      var li = 0; lanes.forEach(function (l, i) { if (l.id === (s.actor || "")) li = i; });
+      var k = li + ":" + LAYOUT.col[s.id]; (cells[k] = cells[k] || { lane: li, col: LAYOUT.col[s.id], steps: [] }).steps.push(s);
+    });
+    var h = [];
+    lanes.forEach(function (l, i) {
+      h.push('<div class="jlane-bg' + (i % 2 ? "" : " alt") + '" style="grid-column:' + (i + 1) + '"></div>');
+      var n = M.steps.filter(function (s) { return (s.actor || "") === l.id; }).length;
+      h.push('<div class="jlane-h' + (i % 2 ? "" : " alt") + '" style="grid-column:' + (i + 1) + '">' + esc(l.name) + "<small>" + n + " step" + (n === 1 ? "" : "s") + "</small></div>");
+    });
+    h.push('<svg class="jlines" aria-hidden="true"></svg>');
+    Object.keys(cells).forEach(function (k) {
+      var c = cells[k];
+      h.push('<div class="jcell" style="grid-column:' + (c.lane + 1) + ";grid-row:" + (c.col + 2) + ";--o:" + (c.col * 20 + c.lane) + '">' + c.steps.map(function (s) {
+        var fk = forksAt(s.id);
+        var openGaps = fk.gaps.filter(function (g) { return !g.resolution; });
+        var rest = fk.gaps.filter(function (g) { return g.resolution; }).concat(fk.ucs);
+        var cls = "jstep n-" + originOf(s) + (matches(s, "steps") ? "" : " nomatch") + (path.indexOf(s.id) >= 0 ? " onpath" : "") + (nowStep === s.id && !isForkFrame() ? " now" : "");
+        var layers = stepLayers(s);
+        var open = forksOpen(s.id);
+        var decide = openGaps.length ? '<div class="jsec"><span class="jsec-h q">Decide here</span>' + openGaps.map(function (g) { return forkHTML(g, true); }).join("") + "</div>" : "";
+        var other = rest.length ? '<div class="jsec"><span class="jsec-h">What else can happen</span>' +
+          (open ? rest.map(function (x) { return forkHTML(x, !!x.question); }).join("") + (OPEN_FORKS[s.id] && !ALL_FORKS ? '<button type="button" class="forksum" data-act="forks" data-id="' + esc(s.id) + '" aria-expanded="true"><span class="more">Hide</span></button>' : "") : forkSummary(s.id, rest)) + "</div>" : "";
+        return '<div class="jgroup"><div class="' + cls + '" data-sel="' + esc(s.id) + '" data-step="' + esc(s.id) + '">' +
+          '<button type="button" class="jhead" data-sel="' + esc(s.id) + '">' +
+          '<span class="ja">' + esc(actorName(s.actor)) + "</span>" +
+          '<span class="top"><b>' + esc(s.name) + '</b>' + (s.status && s.status !== "todo" ? '<span class="sdot ' + esc(s.status) + '" title="' + esc(s.status) + '"></span>' : "") + '<span class="id">' + esc(s.id) + "</span></span>" +
+          (s.description ? '<span class="jd">' + esc(s.description) + "</span>" : "") +
+          (layers.length ? '<span class="jl" title="What this step involves">' + layers.map(function (w) { return "<span>" + esc(w) + "</span>"; }).join("") + "</span>" : "") + "</button>" +
+          (decide || other ? '<div class="jfoot">' + decide + other + "</div>" : "") + "</div></div>";
+      }).join("") + "</div>");
+    });
+    var sc = scenarios();
+    var anyRest = M.steps.some(function (s) { var fk = forksAt(s.id); return fk.ucs.length || fk.gaps.some(function (g) { return g.resolution; }); });
+    var intro = '<p class="jintro">Each column is one person; read down to follow what happens next. An arrow into another column hands off to that person. ' +
+      '<b>Decide here</b> marks a question waiting for you; <b>What else can happen</b> lists the other paths from that step. ' +
+      '<span style="white-space:nowrap"><span class="sw inf"></span>Dashed card: Claude inferred it.</span> <span style="white-space:nowrap"><span class="sw dec"></span>Purple: decided by you.</span></p>';
+    var bar = '<div class="jbar">' + intro + '<div class="jbar-top"><span class="lbl">Walk a scenario</span><span class="spacer"></span>' +
+      (anyRest ? '<button type="button" class="btn sm" data-act="allforks">' + (ALL_FORKS ? "Collapse what-ifs" : "Show all what-ifs") + "</button>" : "") +
+      '<button type="button" class="btn sm edit-only" data-add="steps">Add step</button></div>' +
+      (sc.length ? '<div class="scens">' + [["happy", "Main paths"], ["alternate", "Alternates"], ["edge", "Edge cases"], ["error", "Errors"]].map(function (g) {
+        var list = sc.filter(function (u) { return (KIND_RANK[u.kind] != null ? u.kind : "edge") === g[0]; });
+        if (!list.length) return "";
+        return '<div class="sgrp"><span class="sg">' + g[1] + "</span>" + list.map(function (u) {
+          return '<button type="button" class="scen' + (play && play.uc === u.id ? " on" : "") + '" data-play="' + esc(u.id) + '"' + (WALKED[u.id] ? ' title="Walked"' : "") + ">" + esc(u.title) + (WALKED[u.id] ? '<span class="ok" aria-label="walked">✓</span>' : "") + "</button>";
+        }).join("") + "</div>";
+      }).join("") + "</div>" : '<p class="small">No scenarios yet: give a use case a path of steps, or the step it branches off at.</p>') + "</div>";
+    var placedU = function (u) { return arr(u.path).some(stepExists) || stepExists(u.atStep); };
+    var looseU = M.useCases.filter(function (u) { return !placedU(u); }), looseG = M.gaps.filter(function (g) { return !stepExists(g.atStep); });
+    var loose = looseU.length || looseG.length ? '<div class="jloose"><h3>Not placed on the journey yet</h3><p class="small">Set "Branches off at" on these so they show up where they happen.</p><div class="forks">' + looseG.map(function (g) { return forkHTML(g, true); }).join("") + looseU.map(function (u) { return forkHTML(u, false); }).join("") + "</div></div>" : "";
+    var key = '<div class="jkey"><span><span class="sw"></span>From your request</span><span><span class="sw inf"></span>Claude inferred</span><span><span class="sw dec"></span>Decided by you</span>' +
+      '<span><span class="mk k-gap"></span>Open question</span><span><span class="mk k-res"></span>Answered</span>' +
+      '<span><span class="mk k-alternate"></span>Alternate</span><span><span class="mk k-edge"></span>Edge case</span><span><span class="mk k-error"></span>Error</span></div>';
+    var player = "";
+    if (play) {
+      var u = find(play.uc).item, st = find(path[play.i]).item, last = play.i === path.length - 1;
+      player = '<div class="player" role="region" aria-label="Scenario player"><div class="pt"><small>Walking · ' + esc(u.title) + " · step " + (play.i + 1) + " of " + path.length + "</small>" + esc(actorName(st.actor)) + ": " + esc(st.name) + (isForkFrame() ? " → " + esc(u.title) : "") + "</div>" +
+        '<button type="button" class="btn sm" data-act="prev"' + (play.i ? "" : " disabled") + ">Back</button>" +
+        (last ? '<button type="button" class="btn sm primary" data-act="stopplay">Done</button>' : '<button type="button" class="btn sm primary" data-act="next">Next</button><button type="button" class="btn sm" data-act="stopplay">Stop</button>') + "</div>";
+    }
+    var wide = lanes.length > 4;
+    key = "";
+    return bar + '<div class="jw' + (wide ? " wide" : "") + '"><div class="jgrid" style="grid-template-columns:repeat(' + lanes.length + ", minmax(" + (wide ? "260px" : "220px") + ', 1fr));grid-template-rows:auto repeat(' + (maxCol + 1) + ', auto)">' + h.join("") + "</div></div>" + player + key + loose;
+  }
+  function drawLines() {
+    var grid = document.querySelector("#stage .jgrid"), svg = grid && grid.querySelector(".jlines");
+    if (!svg) return;
+    if (matchMedia("(max-width: 760px)").matches) { svg.innerHTML = ""; return; }
+    var sr = svg.getBoundingClientRect(), box = {};
+    grid.querySelectorAll(".jstep[data-step]").forEach(function (el) { var r = el.getBoundingClientRect(); box[el.getAttribute("data-step")] = { x: r.left - sr.left, y: r.top - sr.top, w: r.width, h: r.height }; });
+    svg.setAttribute("width", Math.max(1, Math.round(sr.width))); svg.setAttribute("height", Math.max(1, Math.round(sr.height)));
+    var path = play ? scenarioFrames(find(play.uc).item) : [];
+    var onPath = function (a, b) { var i = path.indexOf(a); return i >= 0 && path[i + 1] === b && i < play.i; };
+    var touchesSel = function (a, b) { return sel && (sel === a || sel === b); };
+    var R = 10, out = [];
+    M.steps.forEach(function (s) {
+      arr(s.next).forEach(function (n) {
+        var a = box[s.id], b = box[n]; if (!a || !b) return;
+        var d, on = onPath(s.id, n) || touchesSel(s.id, n);
+        if (Math.abs(a.x - b.x) < 4 && b.y > a.y) {
+          d = "M" + (a.x + a.w / 2) + "," + (a.y + a.h) + " L" + (b.x + b.w / 2) + "," + (b.y - 3);   // same lane: straight down, card to card
+        } else if (b.y > a.y) {
+          var right = b.x > a.x, x1 = right ? a.x + a.w : a.x, y1 = a.y + 20, ex = b.x + b.w / 2, ey = b.y - 3, sgn = right ? 1 : -1;
+          d = "M" + x1 + "," + y1 + " L" + (ex - sgn * R) + "," + y1 + " Q" + ex + "," + y1 + " " + ex + "," + (y1 + R) + " L" + ex + "," + ey;   // handoff: across, then down
+        } else {
+          var sx = a.x + a.w, sy = a.y + 20, tx = b.x + b.w, ty = b.y + 20, bx = Math.max(sx, tx) + 14;   // a loop back up (resend, retry)
+          d = "M" + sx + "," + sy + " L" + (bx - R) + "," + sy + " Q" + bx + "," + sy + " " + bx + "," + (sy - R) + " L" + bx + "," + (ty + R) + " Q" + bx + "," + ty + " " + (bx - R) + "," + ty + " L" + (tx + 3) + "," + ty;
+        }
+        out.push('<path class="' + (on ? "on" : "") + '" d="' + d + '" marker-end="url(#jah' + (on ? "-on" : "") + ')"/>');
+      });
+    });
+    svg.innerHTML = '<defs><marker id="jah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>' +
+      '<marker id="jah-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah-on" d="M0,0 L10,5 L0,10 z"/></marker></defs>' + out.join("");
+  }
+
+  /* ================= walking a scenario ================= */
+  function startPlay(id) {
+    var u = find(id); if (!u) return;
+    if (!scenarioFrames(u.item).length) { toast("Set where this happens first: its steps or the step it branches off at"); return; }
+    play = { uc: id, i: 0 }; sel = null;
+    if (view !== "journey") { location.hash = "#journey"; view = "journey"; }
+    renderAll(true); scrollToNow();
+  }
+  function stopPlay() { play = null; renderAll(true); }
+  function movePlay(d) {
+    if (!play) return;
+    var fr = scenarioFrames(find(play.uc).item);
+    play.i = Math.max(0, Math.min(fr.length - 1, play.i + d));
+    if (play.i === fr.length - 1) markWalked(play.uc);
+    renderAll(true); scrollToNow();
+  }
+  function scrollToNow() {
+    var t = document.querySelector("#stage .now"); if (!t) return;
+    t.scrollIntoView({ block: "nearest", inline: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+  function stateFor(compId, kind, atFork) {
+    var u = M.uiStates.filter(function (x) { return x.component === compId; })[0]; if (!u) return null;
+    var want = atFork && kind === "error" ? ["error"] : atFork && kind === "edge" ? ["error", "empty", "disabled"] : ["success"];
+    for (var i = 0; i < want.length; i++) { var s = arr(u.states).filter(function (x) { return String(x.name).toLowerCase() === want[i] && x.origin !== "na"; })[0]; if (s) return s; }
+    return null;
+  }
+  function renderPlay() {
+    var u = find(play.uc).item, fr = scenarioFrames(u), i = play.i, st = find(fr[i]).item, fork = isForkFrame(), last = i === fr.length - 1;
+    var screens = arr(st.touches).map(find).filter(function (f) { return f && f.list === "components" && f.item.kind === "ui"; });
+    var shown = screens.map(function (f) { var s = stateFor(f.item.id, u.kind, fork); return s ? "<div><b>" + esc(f.item.name) + "</b> · " + esc(s.name) + ": " + esc(s.description || "") + "</div>" : ""; }).join("");
+    var qs = M.gaps.filter(function (g) { return !g.resolution && (g.atStep === st.id && (fork || !u.atStep) || arr(g.relates).indexOf(u.id) >= 0); });
+    var h = '<div class="play"><div class="insp-head"><button type="button" class="btn sm insp-close" data-act="stopplay">Close</button><span class="id">Walking ' + esc(u.id) + " · " + esc(u.kind || "") + "</span><h2>" + esc(u.title) + "</h2>" +
+      (u.trigger ? '<p class="small">Starts when: ' + esc(u.trigger) + "</p>" : "") + "</div>" +
+      "<ol>" + fr.map(function (id, k) { var s = find(id).item; return '<li class="' + (k === i ? "cur" : k < i ? "past" : "") + '"><button type="button" data-frame="' + k + '">' + esc(actorName(s.actor)) + ": " + esc(s.name) + "</button></li>"; }).join("") + (u.atStep ? '<li class="' + (fork ? "cur" : "") + '">… then: ' + esc(u.title) + "</li>" : "") + "</ol>" +
+      '<div class="now-box"><span class="who">Step ' + (i + 1) + " of " + fr.length + " · " + esc(actorName(st.actor)) + "</span><h3>" + esc(st.name) + "</h3>" + (st.description ? "<p class=\"desc\" style=\"margin:0\">" + esc(st.description) + "</p>" : "") +
+      (shown ? '<div class="behind"><h4>On screen</h4><div class="uis">' + shown + "</div></div>" : "") + "</div>" +
+      (fork ? '<div class="instead"><h3 style="font-size:15px">Here, instead: ' + esc(u.title) + "</h3>" + (arr(u.steps).length ? '<ol class="steps">' + arr(u.steps).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>" : "") + (u.outcome ? '<p class="small"><b>Result:</b> ' + esc(u.outcome) + "</p>" : "") + "</div>" : "") +
+      (last && !fork && u.outcome ? '<div class="instead"><p style="margin:0"><b>Result:</b> ' + esc(u.outcome) + "</p></div>" : "") +
+      (qs.length ? '<div class="field"><label>Decide here</label>' + refs(qs.map(function (g) { return g.id; })) + "</div>" : "") +
+      '<div class="nav"><button type="button" class="btn" data-act="prev"' + (i ? "" : " disabled") + '>Back</button>' + (last ? '<button type="button" class="btn primary" data-act="stopplay">Done</button>' : '<button type="button" class="btn primary" data-act="next">Next step</button>') +
+      '<span class="spacer"></span><button type="button" class="btn sm" data-sel="' + esc(u.id) + '" data-act="editplay">Edit scenario</button></div>' +
+      '<p class="small">Arrow keys step through it. Something missing here? Ask Claude below or add a what-if on the step.</p></div><hr class="divider">' + askPanel(st.id);
+    return h;
+  }
+  function behindHTML(st) {
+    var groups = [["components", "Screens and code"], ["logic", "Rules"], ["machines", "States"], ["data", "Data"], ["concerns", "Cross-cutting"]];
+    var by = {}; arr(st.touches).forEach(function (id) { var f = find(id); if (f) (by[f.list] = by[f.list] || []).push(f.item); });
+    var parts = groups.filter(function (g) { return by[g[0]]; }).map(function (g) {
+      return "<h4>" + g[1] + "</h4>" + by[g[0]].map(function (it) {
+        var extra = "";
+        if (g[0] === "components") {
+          var u = M.uiStates.filter(function (x) { return x.component === it.id; })[0];
+          var ss = u ? arr(u.states).filter(function (x) { return x.origin !== "na"; }) : [];
+          if (ss.length) extra = '<div class="uis">' + ss.map(function (x) { return "<div><b>" + esc(x.name) + "</b> " + esc(x.description || "") + "</div>"; }).join("") + "</div>";
+        } else if (g[0] === "logic" || (g[0] === "concerns" && String(it.description || "").length > 38)) extra = it.description ? '<div class="small">' + esc(it.description) + "</div>" : "";
+        return '<div class="bi">' + ref(it.id) + extra + "</div>";
+      }).join("");
+    }).join("");
+    var fk = forksAt(st.id);
+    var forks = fk.gaps.concat(fk.ucs);
+    return '<div class="behind">' + (parts || '<p class="small">Nothing linked behind this step yet. Add ids under "Behind it".</p>') +
+      "<h4>What can happen here</h4>" + (forks.length ? refs(forks.map(function (x) { return x.id; })) : '<p class="small">Nothing yet. Add a what-if, or ask Claude what else could happen.</p>') + "</div>";
+  }
+
   function machineSVG(m) {
     var states = arr(m.states), trans = arr(m.transitions);
     if (!states.length) return '<p class="small">No states.</p>';
@@ -713,9 +1174,12 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
   function renderInspector() {
     var el = document.getElementById("inspector");
     LINE_FIELDS = {};
+    if (play && find(play.uc)) { el.hidden = false; el.innerHTML = renderPlay(); return; }
     if (!sel) {
       el.hidden = window.matchMedia("(max-width: 1000px)").matches;
-      el.innerHTML = '<div class="insp"><div class="insp-head"><h2>Inspector</h2><p class="small">Select a node on the map to edit it, delete its branch, or ask Claude about it. Start with the open questions, then skim the dashed (inferred) nodes and confirm or change them.</p></div>' + askPanel("root") + "</div>";
+      el.innerHTML = '<div class="insp"><div class="insp-head"><h2>' + (view === "journey" && M.steps.length ? "Think it through" : "Inspector") + '</h2><p class="small">' +
+        (view === "journey" && M.steps.length ? "Walk a scenario to watch the feature play out step by step. Click a step to see what's behind it. Questions under \u201cDecide here\u201d are waiting for you. Add a what-if wherever you think \u201cbut what if…\u201d." :
+          "Select a node to edit it, delete its branch, or ask Claude about it. Start with the open questions, then skim the dashed (inferred) nodes and confirm or change them.") + "</p></div>" + askPanel("root") + "</div>";
       return;
     }
     el.hidden = false;
@@ -725,6 +1189,7 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
       var F = M.feature;
       head = '<span class="id">Feature</span><h2>' + esc(F.name || "Untitled") + "</h2>";
       body = fld("feature.name", "Name", "text", F.name) + fld("feature.summary", "Summary", "textarea", F.summary) +
+        fld("__actors", "Actors (journey lanes)", "textarea", M.actors.map(function (a) { return a.id + " | " + (a.name || a.id); }).join("\n"), { mono: true, rows: 3, hint: "One per line: id | Name" }) +
         fld("feature.phase", "Phase", "select", F.phase || "review", { options: ["mapping", "review", "approved", "building", "done"], hint: "Set to approved when the map is how you want it, then tell Claude Code to build it." }) +
         (F.request ? '<div class="field"><label>Original request</label><div class="request" style="padding:8px 10px"><q>' + esc(F.request) + "</q></div></div>" : "");
       actions = M.feature.phase !== "approved" ? '<button type="button" class="btn primary edit-only" data-act="approve">Approve map for build</button>' : '<span class="small">Approved. In Claude Code, say "build ' + esc(F.slug || F.name || "this feature") + '".</span>';
@@ -739,10 +1204,12 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
       var o = L === "gaps" ? (it.resolution ? "decided" : "gap") : originOf(it);
       head = '<div class="card-top"><span class="id">' + esc(it.id) + '</span><span class="small">' + esc(f.area.label) + "</span>" + om(o) + "</div><h2>" + esc(labelOf(it)) + "</h2>";
       actions = (L !== "gaps" && originOf(it) === "inferred" ? '<button type="button" class="btn primary edit-only" data-act="confirm">Confirm</button>' : "") +
+        (L === "steps" ? '<button type="button" class="btn edit-only" data-act="whatif">Add what-if</button><button type="button" class="btn edit-only" data-act="stepafter">Add step after</button>' : "") +
+        (L === "useCases" && scenarioFrames(it).length ? '<button type="button" class="btn" data-act="playthis">Walk through this</button>' : "") +
         (L === "components" ? '<button type="button" class="btn edit-only" data-act="addchild">Add sub-component</button>' : "") +
         (L === "buildPlan" ? '<button type="button" class="btn edit-only" data-act="up">Move up</button><button type="button" class="btn edit-only" data-act="down">Move down</button>' : "") +
         '<button type="button" class="btn danger edit-only" data-act="delete">' + (L === "components" && descendants(it.id).length ? "Delete branch (" + (descendants(it.id).length + 1) + ")" : "Delete") + "</button>";
-      body = itemFields(it, L) + (relations(it.id).length ? '<div class="field"><label>Linked</label>' + refs(relations(it.id)) + "</div>" : "");
+      body = (L === "steps" ? behindHTML(it) + '<hr class="divider">' : "") + itemFields(it, L) + (relations(it.id).length ? '<div class="field"><label>Linked</label>' + refs(relations(it.id)) + "</div>" : "");
     }
     el.innerHTML = '<div class="insp"><div class="insp-head">' + close + head + '</div><div class="insp-actions">' + actions + "</div>" + body + '<hr class="divider">' + askPanel(sel) + "</div>";
   }
@@ -752,7 +1219,13 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
     var st = function (list) { return fld("status", "Status", "select", it.status || "todo", { options: list || STATUSES }); };
     var rel = fld("relates", "Also linked to", "text", arr(it.relates).join(", "), { placeholder: "C2, L1", hint: "Ids, separated by commas" });
     var notes = fld("notes", "Note for the build", "textarea", it.notes, { rows: 2, hint: "Anything Claude must respect when building this." });
+    var stepOpts = [["", "—"]].concat(M.steps.map(function (x) { return [x.id, x.id + " · " + actorName(x.actor) + ": " + x.name]; }));
     switch (L) {
+      case "steps":
+        h.push(fld("name", "Step", "text", it.name), '<div class="row2">' + fld("actor", "Who", "select", it.actor || "", { options: [["", "—"]].concat(M.actors.map(function (a) { return [a.id, a.name || a.id]; })) }) + originSel(it) + "</div>",
+          fld("description", "What happens", "textarea", it.description),
+          fld("next", "Then", "text", arr(it.next).join(", "), { placeholder: "S4, S5", hint: "Ids of the steps that follow; they can be in another lane" }),
+          fld("touches", "Behind it", "text", arr(it.touches).join(", "), { placeholder: "C2, L1, D1", hint: "Screens, code, rules, data, states and concerns at this step" }), notes); break;
       case "components":
         h.push(fld("name", "Name", "text", it.name), '<div class="row2">' + fld("kind", "Kind", "select", it.kind, { options: KINDS.components }) + fld("change", "Change", "select", it.change || "new", { options: ["new", "modify", "existing"] }) + "</div>",
           fld("parent", "Inside", "select", it.parent || "", { options: compOptions(it.id) }), fld("file", "File", "text", it.file, { placeholder: "src/…" }),
@@ -773,6 +1246,8 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
       case "useCases":
         h.push(fld("title", "Title", "text", it.title), '<div class="row2">' + fld("kind", "Kind", "select", it.kind, { options: KINDS.useCases }) + fld("actor", "Actor", "text", it.actor) + "</div>",
           fld("trigger", "Trigger", "text", it.trigger), fld("steps", "Steps", "lines", it.steps, { rows: 4, hint: "One per line, in order" }), fld("outcome", "Expected result", "textarea", it.outcome, { rows: 2 }),
+          M.steps.length ? fld("atStep", "Branches off at", "select", it.atStep || "", { options: stepOpts, hint: "Where on the journey this happens instead of the main path" }) : "",
+          M.steps.length ? fld("path", "Journey steps", "text", arr(it.path).join(", "), { placeholder: "S1, S2, S3", hint: "For a main path: the steps it walks, in order" }) : "",
           fld("touches", "Touches", "text", arr(it.touches).join(", "), { placeholder: "C1, L2", hint: "Ids of the components and logic involved" }),
           '<div class="row2">' + originSel(it) + st(UC_STATUSES) + "</div>", fld("test", "Test", "text", it.test, { placeholder: "Filled in during the build" }), notes); break;
       case "data":
@@ -785,7 +1260,10 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
       case "gaps":
         h.push(fld("question", "Question", "textarea", it.question, { rows: 2 }), '<div class="row2">' + fld("severity", "Severity", "select", it.severity || "major", { options: ["blocker", "major", "minor"] }) + fld("area", "Area", "select", it.area, { options: COV_AREAS.map(function (a) { return [a[0], a[1]]; }) }) + "</div>",
           it.why ? '<p class="desc small">' + esc(it.why) + "</p>" : "",
-          '<div class="field"><label>Answer with one click</label><div class="optbtns">' + [it.suggestion].concat(arr(it.options)).filter(Boolean).filter(function (v, i, a) { return a.indexOf(v) === i; }).map(function (o, i) { return '<button type="button" class="btn sm edit-only" data-answer="' + esc(o) + '">' + (i === 0 && it.suggestion ? "Suggested: " : "") + esc(o) + "</button>"; }).join("") + "</div></div>",
+          '<div class="field"><label>Answer with one click</label><div class="optbtns" style="display:grid;gap:8px">' + [it.suggestion].concat(arr(it.options)).filter(Boolean).filter(function (v, i, a) { return a.indexOf(v) === i; }).map(function (o, i) {
+            var fx = it.effects && typeof it.effects === "object" ? it.effects[o] : null;
+            return '<div class="effect"><div><button type="button" class="btn sm edit-only" data-answer="' + esc(o) + '">' + (i === 0 && it.suggestion ? "Suggested: " : "") + esc(o) + "</button></div>" + (fx ? '<span class="small">Changes: ' + esc(fx) + "</span>" : "") + "</div>"; }).join("") + "</div></div>",
+          M.steps.length ? fld("atStep", "Comes up at", "select", it.atStep || "", { options: stepOpts }) : "",
           fld("resolution", "Your answer", "textarea", it.resolution || "", { rows: 3, hint: "Leave empty while the question is open." }),
           fld("suggestion", "Suggested default", "textarea", it.suggestion, { rows: 2 }), fld("options", "Options", "lines", it.options, { rows: 3 }), rel); break;
       case "buildPlan":
@@ -794,8 +1272,16 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
     return h.join("");
   }
 
-  var CONTENT_FIELDS = { name: 1, title: 1, kind: 1, change: 1, parent: 1, file: 1, responsibility: 1, inputs: 1, outputs: 1, description: 1, steps: 1, owner: 1, actor: 1, trigger: 1, outcome: 1, touches: 1, persistence: 1, area: 1, initial: 1, __states: 1, __trans: 1, __fields: 1, __ui: 1 };
+  var CONTENT_FIELDS = { next: 1, name: 1, title: 1, kind: 1, change: 1, parent: 1, file: 1, responsibility: 1, inputs: 1, outputs: 1, description: 1, steps: 1, owner: 1, actor: 1, trigger: 1, outcome: 1, touches: 1, persistence: 1, area: 1, initial: 1, __states: 1, __trans: 1, __fields: 1, __ui: 1 };
   function applyField(key, raw) {
+    if (key === "__actors") {
+      var oldA = {}; M.actors.forEach(function (a) { oldA[a.id] = a; });
+      var na = String(raw).split("\n").map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+        var p = l.split("|").map(function (x) { return x.trim(); }); var a = Object.assign({}, oldA[p[0]] || {}); a.id = p[0]; a.name = p[1] || a.name || p[0]; return a;
+      });
+      if (JSON.stringify(na) === JSON.stringify(M.actors)) return;
+      commit("Changed the journey's actors", function (m) { m.actors = na; }, { inspector: false }); return;
+    }
     if (key.indexOf("feature.") === 0) {
       var fk = key.slice(8);
       if ((M.feature[fk] || "") === raw) return;
@@ -806,7 +1292,7 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
     var val = raw;
     var idList = function (s) { return String(s).split(/[\s,]+/).map(function (x) { return x.trim(); }).filter(Boolean); };
     if (LINE_FIELDS[key]) val = String(raw).split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
-    if (key === "touches" || key === "relates" || key === "items") val = idList(raw);
+    if (key === "touches" || key === "relates" || key === "items" || key === "next" || key === "path") val = idList(raw);
     if (key === "resolution") val = String(raw).trim() || null;
     var before = JSON.stringify(key.indexOf("__") === 0 ? null : it[key]);
     if (key.indexOf("__") !== 0 && before === JSON.stringify(val === "" ? undefined : val)) return;
@@ -854,25 +1340,27 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
   /* ================= ask Claude ================= */
   var SCHEMA_HINT = [
     "Lists and their item fields:",
+    "steps (the journey; actors are fixed: " + M.actors.map(function (a) { return a.id; }).join(", ") + "): {name, actor(actor id), description, next[step ids], touches[ids of components, logic, data, machines, concerns]}",
     "components: {name, kind(ui|hook|service|api|store|db|job|external|config), parent?(component id), file, change(new|modify|existing), responsibility, inputs[], outputs[], status}",
     "logic: {name, kind(rule|validation|calculation|flow|permission), description, steps[], owner(component id)}",
     "machines: {name, owner, initial, states[{id,name,description,final?}], transitions[{from,to,event,guard?}]}",
-    "useCases: {title, kind(happy|alternate|edge|error), actor, trigger, steps[], outcome, touches[ids]}",
+    "useCases: {title, kind(happy|alternate|edge|error), actor, trigger, steps[], outcome, touches[ids], path?[step ids, for main paths], atStep?(step id where an alternate/edge/error branches off)}",
     "data: {name, kind(entity|dto|event|config), change, persistence, fields[{name,type,required,notes}]}",
     "concerns: {area(errors|security|permissions|performance|accessibility|i18n|observability|analytics|migration|testing|compatibility), description}",
-    "gaps: {area(components|logic|states|useCases|data|concerns), severity(blocker|major|minor), question, why, suggestion, options[]}",
+    "gaps: {area(components|logic|states|useCases|data|concerns), severity(blocker|major|minor), question, why, suggestion, options[], effects?{option: what it changes}, atStep?(step id where it comes up)}",
     "buildPlan: {title, items[ids], notes}",
     "Every item may have relates[ids]."
   ].join("\n");
   function focusLabel(key) {
     if (key === "root") return "the whole feature map";
     if (key.indexOf("area:") === 0) { var a = AREAS.filter(function (x) { return "area:" + x.key === key; })[0]; return "the " + a.label + " branch (list \"" + a.list + "\")"; }
-    var f = find(key); return f ? "item " + key + " (" + labelOf(f.item) + ") in list \"" + f.list + "\"" : key;
+    var f = find(key); return f ? (f.list === "steps" ? "journey step " + key + " (" + actorName(f.item.actor) + ": " + labelOf(f.item) + ")" : "item " + key + " (" + labelOf(f.item) + ") in list \"" + f.list + "\"") : key;
   }
   function quickAsks(key) {
     if (key === "root") return ["What's missing from this map?", "Which inferred items are risky?", "Is the build plan in the right order?"];
     if (key.indexOf("area:") === 0) return ["What's missing in this branch?", "What can be cut or merged?"];
     var f = find(key); if (!f) return [];
+    if (f.list === "steps") return ["What else could happen here?", "What if…", "What does the user see if this fails?"];
     if (f.list === "gaps") return ["Which option do you recommend and why?", "What does each option change in the map?"];
     if (f.list === "components") return ["What's missing here?", "Should this be split up?", "Which states and errors does it need?"];
     if (f.list === "useCases") return ["What edge cases does this miss?", "Write the failure path"];
@@ -901,9 +1389,13 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
   }
   var askCtl = null;
   var SAMPLE_ERR = { not_granted: "You didn't allow this page to use Claude.", rate_limited: "Too many requests right now. Try again in a minute.", session_expired: "Sign in to claude.ai again.", refused: "Claude declined that. Try rephrasing.", invalid_json: "Claude's answer wasn't in the expected format. Try again.", prompt_too_large: "The map is too large to send in one question.", sampling_disabled: "Claude isn't available for this account." };
+  function askKey() {
+    if (play) { var u = find(play.uc); if (u) { var fr = scenarioFrames(u.item); if (fr[play.i]) return fr[play.i]; } }
+    return sel || "root";
+  }
   function ask(question) {
     if (!sampleFn || !question.trim()) return;
-    var key = sel || "root";
+    var key = askKey();
     var th = THREADS[key] = THREADS[key] || [];
     var turn = { q: question.trim(), a: "", pending: true, changes: [], applied: {} };
     th.push(turn); renderInspector();
@@ -918,6 +1410,7 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
       '{"op":"update","id":"<existing id>","fields":{...only changed fields},"why":"..."}',
       '{"op":"remove","id":"<existing id>","why":"..."}',
       "Reference existing ids in parent/owner/touches/relates/items. If something needs the developer's decision, add a gaps item instead of deciding.",
+      "When they ask \"what if…\" or what else could happen at a journey step, add a useCases item with atStep set to that step (kind alternate, edge or error), and a gaps item with atStep and effects if it needs their decision.",
       "Reply with only JSON: {\"reply\": string, \"changes\": [...]}",
       "", SCHEMA_HINT, "",
       "Feature map JSON:", JSON.stringify(mapForPrompt),
@@ -931,14 +1424,14 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
       turn.a = res && typeof res.reply === "string" ? res.reply : "(No reply text.)";
       turn.changes = Array.isArray(res && res.changes) ? res.changes.filter(function (c) { return c && (c.op === "add" ? AREA_BY_LIST[c.list] && c.item : (c.op === "update" || c.op === "remove") && find(c.id)); }).slice(0, 12) : [];
       M.changelog.push({ at: new Date().toISOString(), rev: M.feature.rev, by: "user", change: "Asked Claude about " + (key === "root" ? "the map" : key) + ": " + turn.q.slice(0, 160) });
-      if (sel === key || (!sel && key === "root")) renderInspector();
+      if (askKey() === key) renderInspector();
     }, function (e) {
       turn.pending = false;
       if (e && e.code === "cancelled") turn.err = "Stopped.";
       else if (e && (e.code === "not_granted" || e.code === "sampling_disabled" || e.code === "capability_disabled" || e.code === "not_declared")) { turn.err = SAMPLE_ERR[e.code] || "Claude isn't available here."; }
       else turn.err = (e && SAMPLE_ERR[e.code]) || "Something went wrong reaching Claude. Try again.";
       if (e && e.text && !turn.a) turn.a = "";
-      if (sel === key || (!sel && key === "root")) renderInspector();
+      if (askKey() === key) renderInspector();
     });
   }
   function applyProposals(key, i) {
@@ -971,12 +1464,16 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
     renderBar();
     var stage = document.getElementById("stage");
     var sx = stage.querySelector(".mm-wrap") ? stage.querySelector(".mm-wrap").scrollLeft : 0;
-    stage.innerHTML = view === "map" ? renderMap() : renderDetails();
+    var jw0 = stage.querySelector(".jw"), jsx = jw0 ? jw0.scrollLeft : 0;
+    layoutJourney();
+    stage.innerHTML = view === "journey" ? renderJourney() : view === "map" ? renderMap() : renderDetails();
     var w = stage.querySelector(".mm-wrap"); if (w) w.scrollLeft = sx;
+    var jw = stage.querySelector(".jw"); if (jw) { jw.scrollLeft = jsx; drawLines(); }
+    stage.classList.toggle("focusing", view === "journey" && (!!play || !!(sel && find(sel))));
     stage.classList.toggle("filtered", filter !== "all");
     // selection highlight
     var rel = sel && sel !== "root" && sel.indexOf("area:") !== 0 ? relations(sel) : [];
-    stage.classList.toggle("dim", !!(sel && find(sel)) && filter === "all");
+    stage.classList.toggle("dim", !!(sel && find(sel)) && filter === "all" && !play && view !== "journey");
     stage.querySelectorAll("[data-sel]").forEach(function (el) {
       var s = el.getAttribute("data-sel");
       if (el.classList.contains("ref")) return;
@@ -1008,13 +1505,24 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
     if (tog) { e.stopPropagation(); var k = tog.getAttribute("data-tog"); collapsed[k] = !collapsed[k]; renderAll(false); return; }
     var fb = t.closest("[data-filter]"); if (fb) { filter = fb.getAttribute("data-filter"); renderAll(false); return; }
     var ad = t.closest("[data-add]"); if (ad) { addItem(ad.getAttribute("data-add")); return; }
-    var qa = t.closest("[data-quick]"); if (qa) { ask(qa.getAttribute("data-quick")); return; }
+    var qa = t.closest("[data-quick]"); if (qa) { var qv = qa.getAttribute("data-quick"); if (/…$/.test(qv)) { var bx = document.getElementById("askbox"); if (bx) { bx.value = qv.slice(0, -1) + " "; bx.focus(); } } else ask(qv); return; }
+    var pl = t.closest("[data-play]"); if (pl) { var pid0 = pl.getAttribute("data-play"); if (play && play.uc === pid0) stopPlay(); else startPlay(pid0); return; }
+    var frm = t.closest("[data-frame]"); if (frm && play) { play.i = +frm.getAttribute("data-frame"); movePlay(0); return; }
     var an = t.closest("[data-answer]"); if (an) { var g = find(sel); if (g) { var v = an.getAttribute("data-answer"); commit("Answered " + g.item.id + ": " + v, function () { find(sel).item.resolution = v; }); toast("Answered " + g.item.id, true); } return; }
-    var ap = t.closest("[data-apply]"); if (ap) { applyProposals(sel || "root", +ap.getAttribute("data-apply")); return; }
+    var ap = t.closest("[data-apply]"); if (ap) { applyProposals(askKey(), +ap.getAttribute("data-apply")); return; }
     var act = t.closest("[data-act]");
     if (act) {
       var a = act.getAttribute("data-act");
       if (a === "undo") { document.getElementById("toast").hidden = true; undo(); }
+      else if (a === "forks") { var fid = act.getAttribute("data-id"); OPEN_FORKS[fid] = !OPEN_FORKS[fid]; renderAll(false); }
+      else if (a === "allforks") { ALL_FORKS = !ALL_FORKS; OPEN_FORKS = {}; renderAll(false); }
+      else if (a === "playthis") startPlay(sel);
+      else if (a === "stopplay") stopPlay();
+      else if (a === "next") movePlay(1);
+      else if (a === "prev") movePlay(-1);
+      else if (a === "editplay") { var pid = play.uc; play = null; select(pid, true); }
+      else if (a === "whatif") addWhatIf(sel);
+      else if (a === "stepafter") addStepAfter(sel);
       else if (a === "close") { sel = null; renderAll(true); }
       else if (a === "delete") deleteBranch(sel);
       else if (a === "confirm") { var f = find(sel); if (f) { commit("Confirmed " + sel, function () { find(sel).item.origin = "decided"; }); toast("Confirmed " + sel, true); } }
@@ -1031,24 +1539,28 @@ td.unmapped { background: repeating-linear-gradient(45deg, color-mix(in srgb, va
     if (s && !t.closest("input, textarea, select, label")) {
       var id = s.getAttribute("data-sel");
       if (s.classList.contains("ref")) { select(id, true); return; }
-      if (t.closest("#stage")) select(id === sel && view === "details" ? null : id, false);
+      if (t.closest("#stage")) { if (play) play = null; select(id === sel && view === "details" ? null : id, false); }
     }
   });
   document.addEventListener("change", function (e) {
     var t = e.target;
-    if (t.matches("[data-pick]")) { var p = t.getAttribute("data-pick").split(":"); var th = (THREADS[sel || "root"] || [])[+p[0]]; if (th) { th.picked = th.picked || {}; th.picked[+p[1]] = t.checked; } return; }
+    if (t.matches("[data-pick]")) { var p = t.getAttribute("data-pick").split(":"); var th = (THREADS[askKey()] || [])[+p[0]]; if (th) { th.picked = th.picked || {}; th.picked[+p[1]] = t.checked; } return; }
     if (t.matches("#inspector [data-f]")) applyField(t.getAttribute("data-f"), t.value);
   });
   document.addEventListener("keydown", function (e) {
     if (e.target.id === "askbox" && e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ask(e.target.value); return; }
     if (e.target.closest && e.target.closest("input, textarea, select")) return;
+    if (play && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); movePlay(e.key === "ArrowRight" ? 1 : -1); return; }
+    if (play && e.key === "Escape") { stopPlay(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
     else if (e.key === "Escape" && sel) { sel = null; renderAll(true); }
     else if ((e.key === "Delete" || e.key === "Backspace") && sel && find(sel) && canWrite) { e.preventDefault(); deleteBranch(sel); }
   });
   document.getElementById("undo").addEventListener("click", undo);
-  window.addEventListener("hashchange", function () { view = location.hash === "#details" ? "details" : "map"; renderAll(false); });
-  window.addEventListener("resize", function () { document.documentElement.style.setProperty("--barh", document.getElementById("bar").offsetHeight + "px"); });
+  window.addEventListener("hashchange", function () { view = viewFromHash(); if (view !== "journey") play = null; renderAll(true); });
+  var resizeTimer;
+  window.addEventListener("resize", function () { document.documentElement.style.setProperty("--barh", document.getElementById("bar").offsetHeight + "px"); clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { drawLines(); if (!sel && !play) renderInspector(); }, 80); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawLines);
 
   /* ================= boot ================= */
   renderAll(true);

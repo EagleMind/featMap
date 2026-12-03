@@ -11,6 +11,154 @@
     "rev": 1,
     "artifactUrl": "https://claude.ai/artifact/UjWm8DcJCcRR8Y6soVmCWC"
   },
+  "actors": [
+    {
+      "id": "admin",
+      "name": "Workspace admin"
+    },
+    {
+      "id": "invitee",
+      "name": "Invitee"
+    },
+    {
+      "id": "system",
+      "name": "System"
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "actor": "admin",
+      "name": "Opens Members and clicks Invite",
+      "description": "Goes to Settings › Members, sees current members and pending invitations, and clicks Invite.",
+      "next": [
+        "S2"
+      ],
+      "touches": [
+        "C1",
+        "L1"
+      ],
+      "origin": "inferred"
+    },
+    {
+      "id": "S2",
+      "actor": "admin",
+      "name": "Enters emails and a role",
+      "description": "Types or pastes one or more email addresses and picks the role they'll join with.",
+      "next": [
+        "S3"
+      ],
+      "touches": [
+        "C2",
+        "L3"
+      ],
+      "origin": "stated"
+    },
+    {
+      "id": "S3",
+      "actor": "admin",
+      "name": "Sends the invitations",
+      "description": "Clicks Send. Each address gets an email with a personal link.",
+      "next": [
+        "S4",
+        "S5",
+        "S9"
+      ],
+      "touches": [
+        "C2",
+        "C5",
+        "C6",
+        "L2",
+        "D1",
+        "X1",
+        "X2"
+      ],
+      "origin": "stated"
+    },
+    {
+      "id": "S4",
+      "actor": "admin",
+      "name": "Sees them under Pending",
+      "description": "The new invitations appear in the pending list, with Resend and Revoke.",
+      "next": [],
+      "touches": [
+        "C3",
+        "L5",
+        "M1"
+      ],
+      "origin": "inferred"
+    },
+    {
+      "id": "S5",
+      "actor": "invitee",
+      "name": "Gets the email",
+      "description": "Receives the invitation email with an accept link.",
+      "next": [
+        "S6"
+      ],
+      "touches": [
+        "C7",
+        "X4"
+      ],
+      "origin": "stated"
+    },
+    {
+      "id": "S6",
+      "actor": "invitee",
+      "name": "Opens the link",
+      "description": "Lands on the accept page while the token is checked.",
+      "next": [
+        "S7"
+      ],
+      "touches": [
+        "C4",
+        "L4",
+        "M1",
+        "X1"
+      ],
+      "origin": "stated"
+    },
+    {
+      "id": "S7",
+      "actor": "invitee",
+      "name": "Creates an account",
+      "description": "Signs up with the invited email already filled in and locked.",
+      "next": [
+        "S8"
+      ],
+      "touches": [
+        "C8",
+        "L4"
+      ],
+      "origin": "stated"
+    },
+    {
+      "id": "S8",
+      "actor": "invitee",
+      "name": "Lands in the workspace",
+      "description": "Joins with the role the admin chose; the invitation is marked accepted.",
+      "next": [],
+      "touches": [
+        "D2",
+        "L4",
+        "X4"
+      ],
+      "origin": "stated"
+    },
+    {
+      "id": "S9",
+      "actor": "system",
+      "name": "Invitation expires",
+      "description": "If nobody accepts within the expiry window, the invitation expires. A resend brings it back.",
+      "next": [],
+      "touches": [
+        "M1",
+        "L5",
+        "D1"
+      ],
+      "origin": "inferred"
+    }
+  ],
   "components": [
     {
       "id": "C1",
@@ -353,7 +501,13 @@
         "L3"
       ],
       "origin": "stated",
-      "status": "todo"
+      "status": "todo",
+      "path": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ]
     },
     {
       "id": "U2",
@@ -374,7 +528,13 @@
         "L4"
       ],
       "origin": "stated",
-      "status": "todo"
+      "status": "todo",
+      "path": [
+        "S5",
+        "S6",
+        "S7",
+        "S8"
+      ]
     },
     {
       "id": "U3",
@@ -395,7 +555,8 @@
       "status": "todo",
       "relates": [
         "G2"
-      ]
+      ],
+      "atStep": "S6"
     },
     {
       "id": "U4",
@@ -413,7 +574,8 @@
         "C5"
       ],
       "origin": "inferred",
-      "status": "todo"
+      "status": "todo",
+      "atStep": "S4"
     },
     {
       "id": "U5",
@@ -431,7 +593,8 @@
         "L4"
       ],
       "origin": "inferred",
-      "status": "todo"
+      "status": "todo",
+      "atStep": "S6"
     },
     {
       "id": "U6",
@@ -449,7 +612,8 @@
         "L4"
       ],
       "origin": "inferred",
-      "status": "todo"
+      "status": "todo",
+      "atStep": "S6"
     },
     {
       "id": "U7",
@@ -467,7 +631,8 @@
         "L2"
       ],
       "origin": "inferred",
-      "status": "todo"
+      "status": "todo",
+      "atStep": "S3"
     },
     {
       "id": "U8",
@@ -485,7 +650,8 @@
         "C3"
       ],
       "origin": "inferred",
-      "status": "todo"
+      "status": "todo",
+      "atStep": "S3"
     }
   ],
   "data": [
@@ -636,7 +802,12 @@
         "L2",
         "U7"
       ],
-      "resolution": null
+      "resolution": null,
+      "atStep": "S3",
+      "effects": {
+        "Yes, pending reserves a seat": "L2 counts pending invitations plus members against the seats; U7 blocks over-limit invites when sending.",
+        "No, only accepted members count": "L2 checks seats at accept time instead; adds a new case: the invitee accepts when the workspace is already full."
+      }
     },
     {
       "id": "G2",
@@ -653,7 +824,12 @@
         "U3",
         "L4"
       ],
-      "resolution": null
+      "resolution": null,
+      "atStep": "S6",
+      "effects": {
+        "Sign in and join": "U3 kept: an existing user signs in and joins, with no second account.",
+        "Always create a new account": "L4 always routes to sign-up and C8 must accept an existing email: two users with one address."
+      }
     },
     {
       "id": "G3",
@@ -671,7 +847,13 @@
         "C2",
         "L1"
       ],
-      "resolution": null
+      "resolution": null,
+      "atStep": "S2",
+      "effects": {
+        "Member only": "No role picker in C2; L1 unchanged.",
+        "Member or Admin": "C2 gets a Member / Admin picker; L1 adds that only owners can invite admins.",
+        "Any role": "C2 lists every role including Owner; needs ownership-transfer rules (a new question)."
+      }
     },
     {
       "id": "G4",
@@ -688,7 +870,13 @@
       "relates": [
         "M1"
       ],
-      "resolution": null
+      "resolution": null,
+      "atStep": "S9",
+      "effects": {
+        "48 hours": "M1 expires pending invitations after 48 hours; L5 resend extends by 48 hours.",
+        "7 days": "M1 expires pending invitations after 7 days; L5 resend extends by 7 days.",
+        "30 days": "M1 expires after 30 days; leaked links stay usable longer."
+      }
     },
     {
       "id": "G5",
@@ -703,7 +891,13 @@
         "In-app notification"
       ],
       "relates": [],
-      "resolution": null
+      "resolution": null,
+      "atStep": "S8",
+      "effects": {
+        "No": "Nothing new to build; new members show in the members list.",
+        "Email": "A second email template and a build step.",
+        "In-app notification": "Needs an in-app notification system, which this codebase doesn't have yet."
+      }
     }
   ],
   "buildPlan": [

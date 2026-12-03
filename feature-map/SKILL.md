@@ -1,13 +1,15 @@
 ---
 name: feature-map
-description: Map a feature before building it. Turns a feature request into an interactive feature map (components, logic, state machines, UI states, use cases, data, cross-cutting concerns, open questions, build plan) published as an editable claude.ai artifact where the user deletes or edits branches, answers questions and asks Claude about any node, then reads the edited map back and builds the feature from it. Use when the user says "map out this feature", "feature map", "plan this feature before building", "/feature-map <feature>", "build it from the map", "I updated the map", or asks to resume a feature map.
+description: Map a feature before building it. Turns a feature request into an interactive feature map, laid out as a journey (each actor's steps, with alternate paths, edge cases, errors and open questions at the step where they happen) over the components, logic, state machines, UI states, data, concerns and build plan behind it, published as an editable claude.ai artifact where the user walks scenarios, answers questions, adds what-ifs and asks Claude about any step, then reads the edited map back and builds the feature from it. Use when the user says "map out this feature", "feature map", "plan this feature before building", "/feature-map <feature>", "build it from the map", "I updated the map", or asks to resume a feature map.
 ---
 
 # Feature map
 
-The goal is a feature map that is exactly what the user wants **before** any code is written, and a build
-that follows it. The map shows how much of the feature the user's request actually covered and what it left
-unsaid; the user shapes it in an interactive app; then you build from it.
+The goal is to help the user design the best first version of a feature **before** any code is written, and a
+build that follows it. The map lays the feature out as a **journey**: the steps each person goes through, and at
+each step what else can happen and what still needs deciding. The user thinks the feature through by walking it:
+they play scenarios step by step, answer the questions where they come up, and add the what-ifs you missed.
+Components, logic, data and states sit behind each step. Then you build from it.
 
 `<skill>` below means this skill's base directory (shown when the skill loads).
 Files: `reference/schema.md` (the JSON format, read it before writing a map), `reference/gap-checklist.md`
@@ -39,6 +41,9 @@ Each feature lives in the user's project at `docs/feature-maps/<slug>/`:
 - New feature → **1. Map**.
 - `docs/feature-maps/<slug>/feature-map.json` exists, or the user says "I updated the map" / "build it" → read the
   JSON, then **3. Sync** first, then continue with whatever phase `feature.phase` says.
+- The map has no `actors` / `steps`, or the user asks to "add a journey" → sync first, then write the journey
+  (step 3 of **1. Map**), tie the existing use cases and gaps to it with `path` / `atStep`, add `effects` to open
+  gaps, and republish. Keep every existing id.
 
 ## 1. Map
 
@@ -48,12 +53,21 @@ Each feature lives in the user's project at `docs/feature-maps/<slug>/`:
    use an Explore subagent. Record real file paths in `components[].file`. With no codebase, map stack-agnostic and
    say so in `feature.project`.
 3. Write the map in this order, following `reference/schema.md`:
-   - **Stated** items first: only what the request says or unambiguously implies. Be strict, because this is the honest
+   - **The journey first**: `actors` (usually 2–4, plus `system` for timers, jobs and emails arriving) and `steps`,
+     written from each actor's side ("Opens the link", not "AcceptInvitePage mounts"), chained with `next`, crossing
+     lanes where one actor's action reaches another. 4–10 steps per actor. This is what the user will think with,
+     so make it read like the feature being used.
+   - **Stated** items: only what the request says or unambiguously implies. Be strict, because this is the honest
      measure of how far the request was thought through.
    - **Inferred** items: everything the feature needs that the request didn't say, using the codebase's conventions.
      Be thorough; this is where the value is.
-   - **Gaps**: run `reference/gap-checklist.md`. Turn into a gap only the questions with more than one reasonable answer
-     that changes what gets built. Give each a `suggestion` (your recommended default) and `options`. Usually 3–8 gaps.
+   - **Gaps**: run `reference/gap-checklist.md`, walking the journey step by step. Turn into a gap only the questions
+     with more than one reasonable answer that changes what gets built. Give each a `suggestion` (your recommended
+     default), `options`, `effects` (one line per option: what it changes in the map) and the `atStep` where it comes up.
+     Usually 3–8 gaps.
+   - **Tie everything to the journey**: each happy-path use case gets its `path` of steps; each alternate, edge and
+     error use case gets the `atStep` where it branches off; each step lists what it `touches` (screen first). The
+     render script warns about anything left unplaced.
    - Fill `uiStates` for every UI component and data-fetching hook; mark non-applicable states `na`.
    - `buildPlan`: ordered, testable steps, data and backend first, each listing the ids it covers.
    - `feature.phase = "review"`, `feature.rev = 1`, `changelog: []`.
@@ -81,8 +95,10 @@ Each feature lives in the user's project at `docs/feature-maps/<slug>/`:
    - the link;
    - the headline: "Your request covered N% of what this feature needs", plus counts of inferred items and open questions;
    - the blocking questions, one line each;
-   - how to use it: click any node to edit it, delete its branch (Undo is there), answer questions with one click,
-     **Confirm** inferred items they agree with, or ask Claude about a node and accept its suggestions selectively.
+   - how to use it: start by **walking a scenario** (the happy path first, then the alternates) to watch the feature
+     play out step by step; click a step to see what's behind it and what can happen there; answer the red-diamond
+     questions where they come up (each option says what it changes); **Add what-if** on any step where they think
+     "but what if…", or ask Claude what else could happen there. **Structure** and **Spec** hold the full detail.
      When the map is right, press **Approve map for build** on the root node, or tell you to build.
 
    Don't paste the whole map into chat. The app is where it's reviewed.
@@ -100,8 +116,9 @@ Do this whenever the user comes back from the app, and always before building.
 3. Tell the user in a few lines what you picked up. Treat the user's edits as decisions: never revert them, and treat
    every `notes` field as a build instruction.
 4. Tidy the map if needed: fold answered gaps into the items they affect (set those items' `origin: "decided"` and keep
-   the gap with its `resolution`), add anything a decision implies (for example a new state or use case), and fix
-   dangling references. If you changed anything, increment `feature.rev`, append
+   the gap with its `resolution`), add anything a decision implies (for example a new state or use case, placed at
+   its step with `atStep`), flesh out any what-if the user added (steps, outcome, touches; a new gap if it needs a
+   decision), and fix dangling references. If you changed anything, increment `feature.rev`, append
    `{"by": "claude", "rev": <rev>, "change": "..."}` to `changelog`, then write it back **both ways**: re-render and
    **republish**, and `pack` + **write the whole map** pinned to the version from step 1. If the pinned write is
    refused, the user edited meanwhile: pull again and redo your changes on top of theirs.

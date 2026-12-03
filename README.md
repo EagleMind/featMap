@@ -10,11 +10,15 @@
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
 
 featMap is a [Claude Code](https://docs.claude.com/en/docs/claude-code) skill plus an interactive map app.
-You describe a feature in a sentence or two. Claude reads your codebase and lays the feature out by
-**components, logic, state machines, UI states, use cases, data, cross-cutting concerns, open questions and a build plan**.
-It publishes all of this as an editable map on claude.ai. There you delete or reshape branches, answer the open
-questions and ask Claude about any node until the map is exactly what you want. Then Claude Code reads your edited
-map back and builds the feature step by step, updating the map as it goes.
+You describe a feature in a sentence or two. Claude reads your codebase and lays the feature out as a **journey**:
+the steps each person goes through, and at every step the alternate paths, edge cases, errors and open questions
+that can come up there. Behind each step sit the **components, logic, state machines, UI states, data,
+cross-cutting concerns and build plan** it needs.
+
+You think the feature through by walking it: play a scenario step by step and see what's on screen at each one,
+answer each question where it arises (every option says what it changes), and add the what-ifs Claude missed or ask
+Claude what else could happen at a step. Then Claude Code reads your edited map back and builds the feature step by
+step, updating the map as it goes.
 
 The map also shows **how much of the feature your request actually covered**. Each item is marked by where it
 came from: your request, Claude's inference, or a decision you made. The gaps are listed as questions instead of
@@ -51,10 +55,18 @@ exists, change it by clicking rather than by rewriting a spec, and get a build t
 
 ## What you get
 
-**An interactive map** with two views:
+**An interactive map** with three views:
 
-- **Map**: a branching tree of the whole feature. Click any node to edit it, delete its branch, add children, or ask Claude about it.
-- **Details**: the full spec, including generated state-machine diagrams, a UI-state matrix that flags screens
+- **Journey** (opens first): one column per actor, steps in time order, with the alternate paths (circles),
+  edge cases (squares), errors (triangles) and open questions (red diamonds) hanging off the step where they happen.
+  - **Walk a scenario**: pick a path, such as "Existing user accepts", and step through it with the arrow keys.
+    The journey lights up the path, and the side panel shows what the person sees at each step, where the scenario
+    branches off, and the questions to decide there.
+  - **Click a step** to see what's behind it: the screen and its loading, empty, error and disabled states, the
+    rules, the data, the states it moves through. **Add what-if** or **Ask Claude** "what else could happen here?".
+  - **Answer a question** where it comes up; each option shows what it changes before you pick it.
+- **Structure**: a branching tree of the whole feature by kind of part. Click any node to edit it, delete its branch, add children, or ask Claude about it.
+- **Spec**: the full spec, including generated state-machine diagrams, a UI-state matrix that flags screens
   with no loading/empty/error state, use cases grouped by happy, alternate, edge and error paths, data tables and the build plan.
 
 **An honest coverage score.** Every item carries its origin, shown by its border style:
@@ -66,8 +78,9 @@ exists, change it by clicking rather than by rewriting a spec, and get a build t
 | Decided | double | You settled it in the app |
 | Open question | hatched | Needs your answer before (or while) building |
 
-The top bar shows **"N% from your request"**, which measures how far the request was thought through. It also
-shows **"shaped by you"**, which rises as you confirm items and answer questions.
+The top bar shows **"N% from your request"**, which measures how far the request was thought through, and
+**"scenarios walked"**, how many of the feature's paths you've stepped through. The Spec view also shows how much is
+**shaped by you**, which rises as you confirm items and answer questions.
 
 **A build that follows the map.** Claude builds the plan in order. It marks each step and use case as it goes,
 records which test covers each use case, and stops to ask when the code reveals something the map didn't anticipate.
@@ -78,9 +91,9 @@ records which test covers each use case, and stops to ask when the code reveals 
 flowchart LR
     A["/feature-map &lt;feature&gt;"] --> B[Claude reads your codebase]
     B --> C[Draft map:<br/>stated, inferred, open questions]
-    C --> D[Publish editable map<br/>on claude.ai]
-    D --> E{You review}
-    E -- edit, delete, answer,<br/>ask Claude --> E
+    C --> D[Publish the journey<br/>on claude.ai]
+    D --> E{You walk it}
+    E -- walk scenarios, answer,<br/>add what-ifs, ask Claude --> E
     E -- Approve --> F[Claude Code reads<br/>your edits back]
     F --> G[Build step by step,<br/>map updates live]
     G --> H[Verify use cases,<br/>mark done]
@@ -142,10 +155,15 @@ Claude explores the codebase, writes `docs/feature-maps/<slug>/feature-map.json`
 
 ### 2. Shape it in the app
 
-Open the link. Start with the open questions, then skim the dashed (inferred) nodes.
+Open the link. It opens on the journey. Walk the happy path first, then the alternates and errors, and answer
+the questions as they come up.
 
 | To… | Do this |
 |---|---|
+| See the feature play out | **Walk a scenario**: pick one and press **Walk through**, then use the arrow keys |
+| See what's behind a step | Click the step: its screen and states, rules, data and what can happen there |
+| Add something that could happen | **Add what-if** on the step, or ask Claude "What else could happen here?" |
+| Add a step | **Add step after** on a step, or **Add step** above the journey |
 | Edit anything | Click the node, change its fields in the inspector |
 | Remove a branch | Select it, **Delete branch** (or press <kbd>Delete</kbd>); **Undo** / <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back |
 | Accept something Claude inferred | **Confirm** |
@@ -177,6 +195,7 @@ deviation from the map.
 | `I updated the map` | Claude pulls your edits, summarizes them and folds answered questions into the map |
 | `resume the team-invitations map` | Picks up an existing map from `docs/feature-maps/` |
 | `map only, don't build` | Stops after publishing the map |
+| `add a journey to the <slug> map` | Upgrades a map made before the journey view: adds actors and steps and places every use case and question on them |
 
 ## The map file
 
@@ -192,14 +211,16 @@ The format is documented in [`feature-map/reference/schema.md`](feature-map/refe
 
 | Section | Id prefix | Holds |
 |---|---|---|
+| `actors` | — | The journey's lanes: who or what acts (admin, invitee, system) |
+| `steps` | `S` | Journey steps: who does what, what comes next, and what's behind it |
 | `components` | `C` | UI pieces, hooks, services, API routes, stores, jobs, with file paths and parent/child structure |
 | `logic` | `L` | Rules, validations, calculations, permissions, multi-step flows |
 | `machines` | `M` | State machines: states and transitions with events and guards |
 | `uiStates` | — | Loading / empty / success / error / disabled per UI component |
-| `useCases` | `U` | Happy, alternate, edge and error paths, with the test that covers each |
+| `useCases` | `U` | Happy paths (with their `path` of steps) and alternate, edge and error paths (branching off at a step), with the test that covers each |
 | `data` | `D` | Entities, DTOs, events, with fields |
 | `concerns` | `X` | Security, performance, accessibility, observability, migration, testing… |
-| `gaps` | `G` | Open questions with severity, a suggested default and options |
+| `gaps` | `G` | Open questions with severity, a suggested default, options, what each option changes, and the step where it comes up |
 | `buildPlan` | `B` | Ordered build steps and the ids each covers |
 
 The questions Claude runs against every feature to find what's missing are in
@@ -253,7 +274,9 @@ featMap/
 
 ## Limitations
 
-- Large maps are wide; on a narrow screen the map view scrolls sideways. Use **Collapse all**, or the Details view.
+- A journey with more than four actors gets wide and scrolls sideways. On a phone the journey becomes one list in time order.
+- Maps made before the journey existed open on the Structure view. Ask Claude Code to "add a journey to the map" to upgrade one.
+- Which scenarios you've walked is remembered in your browser only.
 - One person editing at a time works best. Saves are last-writer-wins, and the app reloads to the newest version when someone else saves.
 - The app's database document holds up to 256 KB. That's far more than a typical feature needs, and the scripts warn you before you hit it.
 - Ask Claude needs the map opened on claude.ai while signed in. In the local preview, edits and Ask Claude are disabled.

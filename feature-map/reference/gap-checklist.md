@@ -9,6 +9,14 @@ Run every question against the request and the codebase. Each one ends in exactl
 Do not turn every question into a gap. A map with 25 gaps is as useless as one with none.
 Aim for the handful of decisions that change the data model, a visible behaviour, or the amount of work.
 
+## Walk the journey first
+Go through the journey one step at a time, as each actor. At every step ask:
+- What else could happen here instead? (already done, changed their mind, lost connection, came back later)
+- What does the actor see while waiting, when it works, and when it fails?
+- Who else is affected by this step, and do they need to know? (a notification, a list that changes, an email)
+- Can this step be repeated, undone or reached from somewhere else (a deep link, a second device)?
+Each answer becomes a use case with `atStep`, or a gap with `atStep` when it needs the user's decision.
+
 ## Who and why
 - Who are the actors? Roles and permissions per action (view, create, edit, delete, approve)?
 - What happens for a user without permission: hidden, disabled, or an error?
